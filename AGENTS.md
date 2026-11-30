@@ -28,3 +28,7 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project structure
+- Keep the GitHub Pages experience as self-contained HTML sources in `public/arcade-den`; the TanStack index embeds it so the preview matches downloadable files without requiring a server on GitHub.
+- Preserve uploaded games' code and storage keys when adding them to the catalogue so existing gameplay and saves are unchanged.

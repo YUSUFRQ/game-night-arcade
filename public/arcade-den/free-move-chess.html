@@ -1,0 +1,820 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Free Move Chess</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: board on the left, rules and move log in a quiet panel on the right; stacks on phones.
+   Palette: slate board, one signal yellow borrowed from the referee's card. */
+:root {
+  --bg: #f3f7f2;
+  --surface: #ffffff;
+  --fg: #14231a;
+  --muted: #5a6e60;
+  --line: #d5e0d6;
+  --sq-l: #f1f5ee;
+  --sq-d: #6aa06b;
+  --sel: rgba(255, 226, 60, 0.55);
+  --last: rgba(255, 226, 60, 0.35);
+  --hint: rgba(20, 35, 26, 0.32);
+  --accent: #2f7d46;
+  --accent-ink: #ffffff;
+  --card: #f0c400;
+  --danger: #c23b3b;
+  --font-display: "Space Grotesk", "Inter", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1a13; --surface: #16251b; --fg: #e6efe8; --muted: #93a99a; --line: #27392d;
+    --sq-l: #dbe6d9; --sq-d: #4d8452; --sel: rgba(255, 226, 60, 0.5); --last: rgba(255, 226, 60, 0.3);
+    --hint: rgba(8, 16, 11, 0.45); --accent: #4fae6a; --accent-ink: #06200f; --danger: #e06a6a; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1a13; --surface: #16251b; --fg: #e6efe8; --muted: #93a99a; --line: #27392d;
+  --sq-l: #dbe6d9; --sq-d: #4d8452; --sel: rgba(255, 226, 60, 0.5); --last: rgba(255, 226, 60, 0.3);
+  --hint: rgba(8, 16, 11, 0.45); --accent: #4fae6a; --accent-ink: #06200f; --danger: #e06a6a; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.45;
+  padding-block: 24px 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.app { max-width: 1000px; margin: 0 auto; display: grid; gap: 20px; }
+h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(1.6rem, 4.5vw, 2.3rem); line-height: 1.1; margin: 0; letter-spacing: -0.01em; text-wrap: balance; }
+.lede { margin: 6px 0 0; color: var(--muted); max-width: 52ch; }
+.stage { display: grid; gap: 24px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 860px) { .stage { grid-template-columns: minmax(0, 600px) minmax(280px, 1fr); align-items: start; } }
+
+.board-col { display: grid; gap: 10px; min-width: 0; }
+.seat { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-family: var(--font-display); font-weight: 600; min-height: 1.6em; }
+.seat .elo { color: var(--muted); font-family: var(--font-mono); font-weight: 400; font-size: 13px; }
+.seat .think { color: var(--muted); font-family: var(--font-body); font-weight: 400; font-size: 13px; }
+.board { display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr); width: 100%; max-width: 600px; aspect-ratio: 1; container-type: inline-size; border-radius: 4px; overflow: hidden; box-shadow: 0 0 0 1px var(--line); }
+.board.locked .sq { cursor: default; }
+.sq { aspect-ratio: 1; overflow: hidden; line-height: 1; position: relative; border: 0; padding: 0; margin: 0; background: var(--sq-l); display: grid; place-items: center; cursor: pointer; font: inherit; color: inherit; min-width: 0; }
+.sq.d { background: var(--sq-d); }
+.sq:focus-visible { outline: 3px solid var(--fg); outline-offset: -3px; z-index: 3; }
+.sq.last::before, .sq.sel::before { content: ""; position: absolute; inset: 0; background: var(--last); }
+.sq.sel::before { background: var(--sel); }
+.sq.check::before { content: ""; position: absolute; inset: 0; background: radial-gradient(circle, rgba(194, 59, 59, 0.85) 0%, rgba(194, 59, 59, 0.0) 72%); }
+.sq.hint::after { content: ""; position: absolute; width: 28%; height: 28%; border-radius: 50%; background: var(--hint); z-index: 2; }
+.sq.hint.cap::after { width: 88%; height: 88%; background: none; border: 0.9cqw solid var(--hint); }
+.pc { position: relative; z-index: 1; font-size: 8.4cqw; line-height: 1; display: block; pointer-events: none; user-select: none; font-family: "Noto Sans Symbols 2", "Segoe UI Symbol", "Apple Symbols", "DejaVu Sans", sans-serif; }
+.pc.w { color: #fff; text-shadow: 0 0 1px #000, 1px 0 0 #1b2430, -1px 0 0 #1b2430, 0 1px 0 #1b2430, 0 -1px 0 #1b2430, 1px 1px 0 #1b2430, -1px -1px 0 #1b2430, 1px -1px 0 #1b2430, -1px 1px 0 #1b2430; }
+.pc.b { color: #10151b; text-shadow: 0 0 1px rgba(255, 255, 255, 0.55); }
+.co { position: absolute; font-size: max(9px, 1.9cqw); font-family: var(--font-mono); font-weight: 500; opacity: 0.8; pointer-events: none; z-index: 1; }
+.co.r { top: 4%; left: 5%; }
+.co.f { bottom: 3%; right: 5%; }
+.sq.l .co { color: var(--sq-d); }
+.sq.d .co { color: var(--sq-l); }
+
+.status { margin: 0; min-height: 3em; padding: 10px 12px; border-left: 4px solid var(--line); background: var(--surface); font-size: 14px; }
+.status.bad { border-left-color: var(--card); }
+.status.end { border-left-color: var(--fg); font-weight: 600; }
+.yc { display: inline-block; width: 0.62em; height: 0.9em; background: var(--card); border-radius: 2px; transform: rotate(8deg); vertical-align: -0.1em; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.25); }
+.cards { font-family: var(--font-mono); font-weight: 400; font-size: 13px; color: var(--muted); display: inline-flex; gap: 6px; align-items: center; }
+
+.panel { display: grid; gap: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; min-width: 0; }
+.group { padding: 14px 16px; border-top: 1px solid var(--line); display: grid; gap: 10px; min-width: 0; }
+.group:first-child { border-top: 0; }
+.label { font-size: 11px; letter-spacing: 0.09em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+select, .btn, .seg button { font: inherit; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 8px 10px; min-height: 38px; cursor: pointer; }
+select { width: 100%; }
+.btn:hover:not(:disabled), .seg button:hover { border-color: var(--muted); }
+.btn:disabled { opacity: 0.45; cursor: default; }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: transparent; font-weight: 600; }
+button:focus-visible, select:focus-visible, input:focus-visible + span { outline: 2px solid var(--fg); outline-offset: 2px; }
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
+.seg button { border-radius: 0; margin-left: -1px; }
+.seg button:first-child { border-radius: 4px 0 0 4px; margin-left: 0; }
+.seg button:last-child { border-radius: 0 4px 4px 0; }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); position: relative; z-index: 1; }
+.check-row { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
+.check-row input { margin-top: 3px; width: 16px; height: 16px; accent-color: var(--accent); flex: none; }
+.check-row small { display: block; color: var(--muted); font-size: 12.5px; }
+.check-row.sub { margin-left: 26px; }
+.check-row.off { opacity: 0.45; }
+.palette { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+.palette button { background: var(--sq-l); border: 1px solid var(--line); border-radius: 4px; min-height: 40px; font-size: 24px; line-height: 1; padding: 0; cursor: pointer; font-family: "Noto Sans Symbols 2", "Segoe UI Symbol", "Apple Symbols", "DejaVu Sans", sans-serif; }
+.palette button.w { color: #fff; text-shadow: 0 0 1px #000, 1px 0 0 #1b2430, -1px 0 0 #1b2430, 0 1px 0 #1b2430, 0 -1px 0 #1b2430; }
+.palette button.b { color: #10151b; }
+.palette button[aria-pressed="true"] { outline: 3px solid var(--accent); outline-offset: -1px; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.actions .btn { flex: 1 1 auto; }
+.log { list-style: none; margin: 0; padding: 0; max-height: 240px; overflow-y: auto; font-family: var(--font-mono); font-size: 12.5px; display: grid; gap: 0; }
+.log li { display: grid; grid-template-columns: 3.2em minmax(0, 1fr); gap: 8px; padding: 4px 0; border-top: 1px dashed var(--line); }
+.log li:first-child { border-top: 0; }
+.log .who { color: var(--muted); }
+.log .why { display: block; color: var(--muted); font-family: var(--font-body); font-size: 12px; }
+.log .empty { display: block; color: var(--muted); font-family: var(--font-body); }
+.fine { margin: 0; color: var(--muted); font-size: 12.5px; }
+@media (prefers-reduced-motion: no-preference) { .status { transition: border-color 0.2s; } }
+</style>
+
+<main class="app">
+  <header>
+    <h1>Free Move Chess</h1>
+    <p class="lede">The bot plays by the rules. You don't have to. Teleport pieces, ignore checks, move twice, and see how long it takes the bot to punish you.</p>
+  </header>
+  <div class="stage">
+    <section class="board-col" aria-label="Game">
+      <div class="seat"><span><span id="botName"></span> <span class="think" id="think"></span></span><span class="elo" id="botElo"></span></div>
+      <div class="board" id="board" role="group" aria-label="Chess board"></div>
+      <div class="seat"><span>You</span><span class="cards" id="cards" aria-label="Yellow cards"></span></div>
+      <p class="status" id="status" role="status" aria-live="polite"></p>
+    </section>
+    <aside class="panel" aria-label="Game settings">
+      <div class="group">
+        <label class="label" for="level">Opponent</label>
+        <select id="level"></select>
+        <div class="label" id="sideLabel">You play</div>
+        <div class="seg" role="group" aria-labelledby="sideLabel">
+          <button type="button" id="sideW" aria-pressed="true">White</button>
+          <button type="button" id="sideB" aria-pressed="false">Black</button>
+        </div>
+      </div>
+      <div class="group">
+        <div class="label">Rules</div>
+        <label class="check-row"><input type="checkbox" id="optCheat" checked><span>Allow illegal moves<small>Any piece can go to any square that isn't held by your own piece.</small></span></label>
+        <label class="check-row sub" id="rowOpp"><input type="checkbox" id="optOpp"><span>Move the bot's pieces too</span></label>
+        <label class="check-row sub" id="rowManual"><input type="checkbox" id="optManual"><span>Take as many turns as I like<small>The bot waits until you press Let bot move.</small></span></label>
+      </div>
+      <div class="group" id="toolGroup">
+        <div class="label" id="toolLabel">Tool</div>
+        <div class="seg" role="group" aria-labelledby="toolLabel">
+          <button type="button" data-tool="move" aria-pressed="true">Move</button>
+          <button type="button" data-tool="remove" aria-pressed="false">Remove</button>
+          <button type="button" data-tool="add" aria-pressed="false">Add piece</button>
+        </div>
+        <div class="palette" id="palette" hidden></div>
+      </div>
+      <div class="group">
+        <div class="actions">
+          <button type="button" class="btn primary" id="letBot" hidden>Let bot move</button>
+          <button type="button" class="btn" id="undo">Undo</button>
+          <button type="button" class="btn" id="newGame">New game</button>
+        </div>
+      </div>
+      <div class="group">
+        <div class="label">Move list</div>
+        <ol class="log" id="log"></ol>
+        <p class="fine">The bots are built into this page and always play legal chess. If you leave a king in check, they will take it.</p>
+      </div>
+    </aside>
+  </div>
+</main>
+
+<script>
+const Chess = (function () {
+"use strict";
+// Board: 64 squares, index = row*8 + col, row 0 = rank 8 (top), col 0 = file a.
+// Pieces: 1 P, 2 N, 3 B, 4 R, 5 Q, 6 K. White positive, black negative.
+const P = 1, N = 2, B = 3, R = 4, Q = 5, K = 6;
+const VAL = [0, 100, 320, 330, 500, 900, 20000];
+const KNO = [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]];
+const KGO = [[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
+const DIAG = [[-1,-1],[-1,1],[1,-1],[1,1]];
+const ORTH = [[-1,0],[1,0],[0,-1],[0,1]];
+const ALLD = DIAG.concat(ORTH);
+const CR = { 60: 3, 56: 2, 63: 1, 4: 12, 0: 8, 7: 4 };
+const MATE = 100000, INF = 1000000;
+
+const PST = [null,
+[0,0,0,0,0,0,0,0, 50,50,50,50,50,50,50,50, 10,10,20,30,30,20,10,10, 5,5,10,25,25,10,5,5, 0,0,0,20,20,0,0,0, 5,-5,-10,0,0,-10,-5,5, 5,10,10,-20,-20,10,10,5, 0,0,0,0,0,0,0,0],
+[-50,-40,-30,-30,-30,-30,-40,-50, -40,-20,0,0,0,0,-20,-40, -30,0,10,15,15,10,0,-30, -30,5,15,20,20,15,5,-30, -30,0,15,20,20,15,0,-30, -30,5,10,15,15,10,5,-30, -40,-20,0,5,5,0,-20,-40, -50,-40,-30,-30,-30,-30,-40,-50],
+[-20,-10,-10,-10,-10,-10,-10,-20, -10,0,0,0,0,0,0,-10, -10,0,5,10,10,5,0,-10, -10,5,5,10,10,5,5,-10, -10,0,10,10,10,10,0,-10, -10,10,10,10,10,10,10,-10, -10,5,0,0,0,0,5,-10, -20,-10,-10,-10,-10,-10,-10,-20],
+[0,0,0,0,0,0,0,0, 5,10,10,10,10,10,10,5, -5,0,0,0,0,0,0,-5, -5,0,0,0,0,0,0,-5, -5,0,0,0,0,0,0,-5, -5,0,0,0,0,0,0,-5, -5,0,0,0,0,0,0,-5, 0,0,0,5,5,0,0,0],
+[-20,-10,-10,-5,-5,-10,-10,-20, -10,0,0,0,0,0,0,-10, -10,0,5,5,5,5,0,-10, -5,0,5,5,5,5,0,-5, 0,0,5,5,5,5,0,-5, -10,5,5,5,5,5,0,-10, -10,0,5,0,0,0,0,-10, -20,-10,-10,-5,-5,-10,-10,-20],
+[-30,-40,-40,-50,-50,-40,-40,-30, -30,-40,-40,-50,-50,-40,-40,-30, -30,-40,-40,-50,-50,-40,-40,-30, -30,-40,-40,-50,-50,-40,-40,-30, -20,-30,-30,-40,-40,-30,-30,-20, -10,-20,-20,-20,-20,-20,-20,-10, 20,20,0,0,0,0,20,20, 20,30,10,0,0,10,30,20]
+];
+
+const LEVELS = [
+  { id: "pip",        name: "Pip",        elo: 400,  depth: 1, noise: 220, blunder: 0.35, time: Infinity },
+  { id: "dorothy",    name: "Dorothy",    elo: 800,  depth: 2, noise: 120, blunder: 0.12, time: Infinity },
+  { id: "ansel",      name: "Ansel",      elo: 1200, depth: 2, noise: 45,  blunder: 0.04, time: Infinity },
+  { id: "marguerite", name: "Marguerite", elo: 1600, depth: 3, noise: 15,  blunder: 0,    time: Infinity },
+  { id: "viktor",     name: "Viktor",     elo: 2000, depth: 5, noise: 0,   blunder: 0,    time: 1200 },
+  { id: "ilse",       name: "Ilse",       elo: 2400, depth: 7, noise: 0,   blunder: 0,    time: 2500 }
+];
+
+function startState() {
+  const b = new Int8Array(64);
+  const back = [R, N, B, Q, K, B, N, R];
+  for (let c = 0; c < 8; c++) { b[c] = -back[c]; b[8 + c] = -P; b[48 + c] = P; b[56 + c] = back[c]; }
+  return { b, turn: 1, castle: 15, ep: -1, over: 0 };
+}
+
+function fromFEN(fen) {
+  const parts = fen.split(" ");
+  const b = new Int8Array(64);
+  let i = 0;
+  for (const ch of parts[0]) {
+    if (ch === "/") continue;
+    if (ch >= "1" && ch <= "8") { i += +ch; continue; }
+    const low = ch.toLowerCase();
+    const ty = "pnbrqk".indexOf(low) + 1;
+    b[i++] = ch === low ? -ty : ty;
+  }
+  let castle = 0;
+  const ca = parts[2] || "-";
+  if (ca.includes("K")) castle |= 1;
+  if (ca.includes("Q")) castle |= 2;
+  if (ca.includes("k")) castle |= 4;
+  if (ca.includes("q")) castle |= 8;
+  let ep = -1;
+  if (parts[3] && parts[3] !== "-") ep = (8 - +parts[3][1]) * 8 + "abcdefgh".indexOf(parts[3][0]);
+  return { b, turn: parts[1] === "w" ? 1 : -1, castle, ep, over: 0 };
+}
+
+function cloneState(s) { return { b: s.b.slice(), turn: s.turn, castle: s.castle, ep: s.ep, over: s.over }; }
+
+function mv(f, t, p, fl) { return { f: f, t: t, p: p || 0, fl: fl || 0, sc: 0 }; }
+
+function isAttacked(b, sq, by) {
+  const r = sq >> 3, c = sq & 7;
+  const pr = r + by;
+  if (pr >= 0 && pr < 8) {
+    if (c > 0 && b[pr * 8 + c - 1] === by * P) return true;
+    if (c < 7 && b[pr * 8 + c + 1] === by * P) return true;
+  }
+  for (let i = 0; i < 8; i++) {
+    const nr = r + KNO[i][0], nc = c + KNO[i][1];
+    if (nr >= 0 && nr < 8 && nc >= 0 && nc < 8 && b[nr * 8 + nc] === by * N) return true;
+    const kr = r + KGO[i][0], kc = c + KGO[i][1];
+    if (kr >= 0 && kr < 8 && kc >= 0 && kc < 8 && b[kr * 8 + kc] === by * K) return true;
+  }
+  for (let d = 0; d < 8; d++) {
+    const dr = ALLD[d][0], dc = ALLD[d][1];
+    const diag = d < 4;
+    let nr = r + dr, nc = c + dc;
+    while (nr >= 0 && nr < 8 && nc >= 0 && nc < 8) {
+      const q = b[nr * 8 + nc];
+      if (q !== 0) {
+        if (q === by * Q || q === by * (diag ? B : R)) return true;
+        break;
+      }
+      nr += dr; nc += dc;
+    }
+  }
+  return false;
+}
+
+function kingsAttacked(b, side) {
+  for (let i = 0; i < 64; i++) if (b[i] === side * K && isAttacked(b, i, -side)) return true;
+  return false;
+}
+
+function genMoves(s, capOnly) {
+  const b = s.b, side = s.turn, out = [];
+  for (let sq = 0; sq < 64; sq++) {
+    const pc = b[sq];
+    if (pc * side <= 0) continue;
+    const ty = pc * side, r = sq >> 3, c = sq & 7;
+    if (ty === P) {
+      const dr = -side, nr = r + dr;
+      if (nr < 0 || nr > 7) continue;
+      const pr = nr === (side === 1 ? 0 : 7);
+      const to = nr * 8 + c;
+      if (b[to] === 0 && (!capOnly || pr)) {
+        if (pr) { out.push(mv(sq, to, Q), mv(sq, to, R), mv(sq, to, B), mv(sq, to, N)); }
+        else {
+          out.push(mv(sq, to));
+          if (r === (side === 1 ? 6 : 1) && b[to + dr * 8] === 0) out.push(mv(sq, to + dr * 8, 0, 4));
+        }
+      }
+      for (let dc = -1; dc <= 1; dc += 2) {
+        const nc = c + dc;
+        if (nc < 0 || nc > 7) continue;
+        const t = nr * 8 + nc, q = b[t];
+        if (q * side < 0) {
+          if (pr) out.push(mv(sq, t, Q), mv(sq, t, R), mv(sq, t, B), mv(sq, t, N));
+          else out.push(mv(sq, t));
+        } else if (q === 0 && t === s.ep && b[r * 8 + nc] === -side * P) {
+          out.push(mv(sq, t, 0, 1));
+        }
+      }
+      continue;
+    }
+    if (ty === N || ty === K) {
+      const offs = ty === N ? KNO : KGO;
+      for (let i = 0; i < 8; i++) {
+        const nr = r + offs[i][0], nc = c + offs[i][1];
+        if (nr < 0 || nr > 7 || nc < 0 || nc > 7) continue;
+        const t = nr * 8 + nc, q = b[t];
+        if (q * side > 0) continue;
+        if (capOnly && q === 0) continue;
+        out.push(mv(sq, t));
+      }
+      if (ty === K && !capOnly) {
+        const base = side === 1 ? 56 : 0;
+        const ks = side === 1 ? 1 : 4, qs = side === 1 ? 2 : 8;
+        if (sq === base + 4 && (s.castle & (ks | qs)) && !isAttacked(b, sq, -side)) {
+          if ((s.castle & ks) && b[base + 7] === side * R && b[base + 5] === 0 && b[base + 6] === 0 &&
+              !isAttacked(b, base + 5, -side) && !isAttacked(b, base + 6, -side)) out.push(mv(sq, base + 6, 0, 2));
+          if ((s.castle & qs) && b[base] === side * R && b[base + 1] === 0 && b[base + 2] === 0 && b[base + 3] === 0 &&
+              !isAttacked(b, base + 2, -side) && !isAttacked(b, base + 3, -side)) out.push(mv(sq, base + 2, 0, 3));
+        }
+      }
+      continue;
+    }
+    const dirs = ty === B ? DIAG : ty === R ? ORTH : ALLD;
+    for (let d = 0; d < dirs.length; d++) {
+      const dr = dirs[d][0], dc = dirs[d][1];
+      let nr = r + dr, nc = c + dc;
+      while (nr >= 0 && nr < 8 && nc >= 0 && nc < 8) {
+        const t = nr * 8 + nc, q = b[t];
+        if (q === 0) { if (!capOnly) out.push(mv(sq, t)); }
+        else { if (q * side < 0) out.push(mv(sq, t)); break; }
+        nr += dr; nc += dc;
+      }
+    }
+  }
+  return out;
+}
+
+function makeMove(s, m) {
+  const b = s.b.slice(), side = s.turn, p = b[m.f], cap = b[m.t];
+  b[m.t] = m.p ? side * m.p : p;
+  b[m.f] = 0;
+  const base = side === 1 ? 56 : 0;
+  if (m.fl === 1) b[(m.f >> 3) * 8 + (m.t & 7)] = 0;
+  else if (m.fl === 2) { b[base + 5] = b[base + 7]; b[base + 7] = 0; }
+  else if (m.fl === 3) { b[base + 3] = b[base]; b[base] = 0; }
+  let castle = s.castle;
+  if (CR[m.f]) castle &= ~CR[m.f];
+  if (CR[m.t]) castle &= ~CR[m.t];
+  let over = 0;
+  if (cap !== 0 && (cap === K || cap === -K)) {
+    let has = false;
+    for (let i = 0; i < 64; i++) if (b[i] === cap) { has = true; break; }
+    if (!has) over = side;
+  }
+  return { b: b, turn: -side, castle: castle, ep: m.fl === 4 ? (m.f + m.t) >> 1 : -1, over: over };
+}
+
+function legalMoves(s) {
+  const side = s.turn, res = [];
+  const ms = genMoves(s, false);
+  for (let i = 0; i < ms.length; i++) {
+    const n = makeMove(s, ms[i]);
+    if (!kingsAttacked(n.b, side)) res.push(ms[i]);
+  }
+  return res;
+}
+
+function evaluate(s) {
+  const b = s.b;
+  let sc = 0;
+  for (let i = 0; i < 64; i++) {
+    const p = b[i];
+    if (p === 0) continue;
+    if (p > 0) sc += VAL[p] + PST[p][i];
+    else sc -= VAL[-p] + PST[-p][i ^ 56];
+  }
+  return s.turn === 1 ? sc : -sc;
+}
+
+function orderMoves(ms, b) {
+  for (let i = 0; i < ms.length; i++) {
+    const m = ms[i], cap = b[m.t], pt = b[m.f];
+    let sc = 0;
+    if (cap !== 0) sc = 10 * VAL[cap < 0 ? -cap : cap] - VAL[pt < 0 ? -pt : pt] + 10000;
+    else if (m.fl === 1) sc = 10100;
+    if (m.p) sc += VAL[m.p];
+    m.sc = sc;
+  }
+  ms.sort(function (a, c) { return c.sc - a.sc; });
+  return ms;
+}
+
+let nodes = 0, deadline = Infinity;
+const ABORT = { abort: true };
+const now = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
+
+function qs(s, alpha, beta, ply) {
+  if (s.over) return -(MATE - ply);
+  if ((++nodes & 2047) === 0 && now() > deadline) throw ABORT;
+  const stand = evaluate(s);
+  if (ply > 40 || stand >= beta) return stand;
+  if (stand > alpha) alpha = stand;
+  const ms = orderMoves(genMoves(s, true), s.b);
+  for (let i = 0; i < ms.length; i++) {
+    const sc = -qs(makeMove(s, ms[i]), -beta, -alpha, ply + 1);
+    if (sc >= beta) return sc;
+    if (sc > alpha) alpha = sc;
+  }
+  return alpha;
+}
+
+function search(s, depth, alpha, beta, ply) {
+  if (s.over) return -(MATE - ply);
+  if (depth <= 0) return qs(s, alpha, beta, ply);
+  if ((++nodes & 2047) === 0 && now() > deadline) throw ABORT;
+  const ms = orderMoves(genMoves(s, false), s.b);
+  if (ms.length === 0) return 0;
+  let best = -INF;
+  for (let i = 0; i < ms.length; i++) {
+    const sc = -search(makeMove(s, ms[i]), depth - 1, -beta, -alpha, ply + 1);
+    if (sc > best) best = sc;
+    if (sc > alpha) alpha = sc;
+    if (alpha >= beta) break;
+  }
+  return best;
+}
+
+// Picks a legal move for s.turn. Returns null when there is none.
+function pickMove(s, level) {
+  const legal = legalMoves(s);
+  if (!legal.length) return null;
+  if (legal.length === 1) return legal[0];
+  if (Math.random() < level.blunder) return legal[Math.floor(Math.random() * legal.length)];
+  nodes = 0;
+  deadline = Infinity;
+  if (level.noise > 0) {
+    let best = null, bestScore = -INF * 2;
+    for (const m of legal) {
+      const sc = -search(makeMove(s, m), level.depth - 1, -INF, INF, 1) + (Math.random() * 2 - 1) * level.noise;
+      if (sc > bestScore) { bestScore = sc; best = m; }
+    }
+    return best;
+  }
+  let ordered = orderMoves(legal.slice(), s.b);
+  let bestMove = ordered[0];
+  for (let d = 1; d <= level.depth; d++) {
+    if (d === 2) deadline = now() + level.time;
+    let alpha = -INF, iterBest = null, iterScore = -INF;
+    try {
+      for (const m of ordered) {
+        const sc = -search(makeMove(s, m), d - 1, -INF, -alpha, 1);
+        if (sc > iterScore) { iterScore = sc; iterBest = m; }
+        if (sc > alpha) alpha = sc;
+      }
+    } catch (e) {
+      if (e !== ABORT) throw e;
+      break;
+    }
+    bestMove = iterBest;
+    ordered = [iterBest].concat(ordered.filter(function (m) { return m !== iterBest; }));
+    if (iterScore > MATE - 100) break;
+  }
+  deadline = Infinity;
+  return bestMove;
+}
+
+function perft(s, depth) {
+  if (depth === 0) return 1;
+  const ms = legalMoves(s);
+  if (depth === 1) return ms.length;
+  let n = 0;
+  for (const m of ms) n += perft(makeMove(s, m), depth - 1);
+  return n;
+}
+
+return { P: P, N: N, B: B, R: R, Q: Q, K: K, LEVELS: LEVELS, startState: startState, fromFEN: fromFEN,
+  cloneState: cloneState, genMoves: genMoves, legalMoves: legalMoves, makeMove: makeMove,
+  isAttacked: isAttacked, kingsAttacked: kingsAttacked, evaluate: evaluate, pickMove: pickMove, perft: perft, CR: CR };
+})();
+
+
+</script>
+<script>
+(function () {
+  "use strict";
+  var C = Chess, P = C.P, Q = C.Q, K = C.K, B = C.B, R = C.R, N = C.N;
+  var GL = ["", "♟", "♞", "♝", "♜", "♛", "♚"];
+  var NAMES = ["", "pawn", "knight", "bishop", "rook", "queen", "king"];
+  var LET = ["", "", "N", "B", "R", "Q", "K"];
+  var VS = "︎";
+  var $ = function (id) { return document.getElementById(id); };
+  var sqName = function (i) { return "abcdefgh"[i & 7] + (8 - (i >> 3)); };
+  var sign = Math.sign, abs = Math.abs;
+
+  var S = {
+    s: C.startState(), playerColor: 1, level: C.LEVELS[2],
+    opts: { cheat: true, moveOpp: false, manual: false },
+    tool: "move", spawn: null, sel: null, thinking: false,
+    cards: 0, moves: 0, last: null, log: [], hist: [], over: null,
+    msg: "", msgKind: "", gid: 0
+  };
+
+  function botColor() { return -S.playerColor; }
+  function say(msg, kind) { S.msg = msg; S.msgKind = kind || ""; }
+  function plural(n, w) { return n + " " + w + (n === 1 ? "" : "s"); }
+  function cap(t) { return t.charAt(0).toUpperCase() + t.slice(1); }
+
+  function kingCount(b, c) { var n = 0; for (var i = 0; i < 64; i++) if (b[i] === c * K) n++; return n; }
+  function outcome() {
+    var pk = kingCount(S.s.b, S.playerColor), bk = kingCount(S.s.b, botColor());
+    if (!pk && !bk) return { r: "draw", t: "Both kings are gone. It's a draw." };
+    if (!pk) return { r: "lose", t: "Your king was captured. " + S.level.name + " wins." };
+    if (!bk) return { r: "win", t: "You captured " + S.level.name + "'s king. You win." };
+    return null;
+  }
+  function finish(out) {
+    S.over = out; S.thinking = false; S.sel = null;
+    var extra = S.cards ? " You collected " + plural(S.cards, "yellow card") + "." : "";
+    say(out.t + extra, "end");
+    render();
+  }
+
+  function pushHist() {
+    S.hist.push({ s: C.cloneState(S.s), last: S.last, cards: S.cards, moves: S.moves, log: S.log.length });
+  }
+  function logAdd(who, text, why) { S.log.push({ who: who, text: text, why: why || "" }); }
+
+  function notation(st, m) {
+    if (m.fl === 2) return "O-O";
+    if (m.fl === 3) return "O-O-O";
+    var p = abs(st.b[m.f]);
+    var isCap = st.b[m.t] !== 0 || m.fl === 1;
+    return (p === P ? "" : LET[p]) + sqName(m.f) + (isCap ? "×" : "→") + sqName(m.t) + (m.p ? "=" + LET[m.p] : "");
+  }
+
+  function forceMove(s, f, t) {
+    var b = s.b.slice(), p = b[f], cp = b[t], side = sign(p);
+    if (abs(p) === P && (t >> 3) === (side === 1 ? 0 : 7)) p = side * Q;
+    b[t] = p; b[f] = 0;
+    var castle = s.castle;
+    if (C.CR[f]) castle &= ~C.CR[f];
+    if (C.CR[t]) castle &= ~C.CR[t];
+    return { b: b, turn: s.turn, castle: castle, ep: -1, over: 0 };
+  }
+
+  function aligned(ty, f, t) {
+    var dr = (t >> 3) - (f >> 3), dc = (t & 7) - (f & 7);
+    var diag = abs(dr) === abs(dc) && dr !== 0, orth = (dr === 0) !== (dc === 0);
+    return ty === B ? diag : ty === R ? orth : ty === Q ? (diag || orth) : false;
+  }
+  function reasonFor(s, f, t, pc) {
+    var ty = abs(s.b[f]);
+    if (pc !== S.playerColor) return "moved the bot's piece";
+    if (S.moves > 0) return "took an extra turn";
+    var st = { b: s.b, turn: pc, castle: s.castle, ep: s.ep, over: 0 };
+    var pseudo = C.genMoves(st, false).some(function (m) { return m.f === f && m.t === t; });
+    if (pseudo) return C.kingsAttacked(s.b, pc) ? "ignored the check" : "put the king in check";
+    if ((ty === B || ty === R || ty === Q) && aligned(ty, f, t)) return "jumped over a piece";
+    return NAMES[ty] + " can't move like that";
+  }
+
+  function playerMove(f, t) {
+    var s = S.s, p = s.b[f], pc = sign(p), q = s.b[t];
+    if (q * p > 0) { say("You can't capture your own piece.", ""); render(); return; }
+    var legalList = C.legalMoves({ b: s.b, turn: pc, castle: s.castle, ep: s.ep, over: 0 });
+    var lm = null;
+    for (var i = 0; i < legalList.length; i++) {
+      var m = legalList[i];
+      if (m.f === f && m.t === t && (!m.p || m.p === Q)) { lm = m; break; }
+    }
+    var isLegal = !!lm && pc === S.playerColor && S.moves === 0 && s.turn === S.playerColor;
+    if (!isLegal && !S.opts.cheat) {
+      S.sel = null;
+      say("That isn't a legal move. Turn on illegal moves to play it anyway.", "");
+      render(); return;
+    }
+    pushHist();
+    var txt = notation(s, lm || { f: f, t: t, p: 0, fl: 0 });
+    var ns, reason = "";
+    if (isLegal) {
+      ns = C.makeMove({ b: s.b, turn: pc, castle: s.castle, ep: s.ep, over: 0 }, lm);
+    } else {
+      reason = reasonFor(s, f, t, pc);
+      ns = forceMove(s, f, t);
+      S.cards++;
+    }
+    ns.turn = S.opts.manual ? S.playerColor : botColor();
+    S.s = ns; S.last = [f, t]; S.sel = null;
+    S.moves = S.opts.manual ? S.moves + 1 : 0;
+    logAdd("you", txt, isLegal ? "" : "Yellow card: " + reason);
+    var out = outcome();
+    if (out) { finish(out); return; }
+    if (!isLegal) say("Illegal: " + reason + ". Yellow card " + S.cards + ".", "bad");
+    else say("Your move is in.", "");
+    if (S.opts.manual) { if (isLegal) say("Move played. Keep going, or press Let bot move.", ""); render(); }
+    else botMove();
+  }
+
+  function botMove() {
+    S.thinking = true; S.sel = null; render();
+    var gid = S.gid;
+    setTimeout(function () {
+      if (gid !== S.gid) return;
+      var bc = botColor();
+      var st = { b: S.s.b.slice(), turn: bc, castle: S.s.castle, ep: S.s.ep, over: 0 };
+      var m = C.pickMove(st, S.level);
+      S.thinking = false;
+      if (!m) {
+        if (C.kingsAttacked(st.b, bc)) finish({ r: "win", t: "Checkmate. You win." });
+        else finish({ r: "draw", t: "Stalemate. " + S.level.name + " has no legal moves." });
+        return;
+      }
+      var txt = notation(st, m);
+      var ns = C.makeMove(st, m);
+      ns.turn = S.playerColor;
+      S.s = ns; S.last = [m.f, m.t]; S.moves = 0;
+      logAdd("bot", txt, "");
+      var out = outcome();
+      if (out) { finish(out); return; }
+      var note = S.level.name + " played " + txt + ".";
+      if (C.kingsAttacked(ns.b, S.playerColor)) note += " Your king is in check.";
+      if (S.opts.cheat) {
+        var mine = C.legalMoves({ b: ns.b, turn: S.playerColor, castle: ns.castle, ep: ns.ep, over: 0 });
+        if (!mine.length) note += C.kingsAttacked(ns.b, S.playerColor)
+          ? " That is checkmate by the book. Only your illegal moves keep you alive."
+          : " By the book you have no legal moves. Only your illegal moves keep you in the game.";
+      }
+      say(note, "");
+      render();
+    }, 60);
+  }
+
+  function canPick(p) { return sign(p) === S.playerColor || (S.opts.cheat && S.opts.moveOpp); }
+
+  function afterEdit() {
+    S.sel = null;
+    var out = outcome();
+    if (out) finish(out); else render();
+  }
+
+  function onSquare(sq) {
+    if (S.thinking || S.over) return;
+    var s = S.s, p = s.b[sq];
+    if (S.tool === "remove") {
+      if (!p) return;
+      pushHist();
+      var b = s.b.slice(); b[sq] = 0;
+      S.s = { b: b, turn: s.turn, castle: s.castle, ep: -1, over: 0 };
+      S.cards++;
+      logAdd("you", "×" + sqName(sq), "Yellow card: removed a " + NAMES[abs(p)]);
+      say("Illegal: removed a " + NAMES[abs(p)] + ". Yellow card " + S.cards + ".", "bad");
+      afterEdit(); return;
+    }
+    if (S.tool === "add") {
+      if (!S.spawn) { say("Pick a piece from the palette first.", ""); render(); return; }
+      pushHist();
+      var b2 = s.b.slice(); b2[sq] = S.spawn;
+      S.s = { b: b2, turn: s.turn, castle: s.castle, ep: -1, over: 0 };
+      S.cards++;
+      logAdd("you", "+" + (abs(S.spawn) === P ? "" : LET[abs(S.spawn)]) + sqName(sq), "Yellow card: added a " + NAMES[abs(S.spawn)]);
+      say("Illegal: added a " + NAMES[abs(S.spawn)] + ". Yellow card " + S.cards + ".", "bad");
+      afterEdit(); return;
+    }
+    if (S.sel === null) {
+      if (p && canPick(p)) { S.sel = sq; render(); }
+      return;
+    }
+    if (sq === S.sel) { S.sel = null; render(); return; }
+    var sp = s.b[S.sel];
+    if (p && sign(p) === sign(sp)) { if (canPick(p)) { S.sel = sq; render(); } return; }
+    playerMove(S.sel, sq);
+  }
+
+  function newGame() {
+    S.gid++;
+    S.s = C.startState(); S.cards = 0; S.moves = 0; S.last = null; S.log = []; S.hist = [];
+    S.over = null; S.sel = null; S.thinking = false;
+    say(S.playerColor === 1 ? "You have white. Make your move." : "You have black. " + S.level.name + " opens.", "");
+    if (S.playerColor === -1) { S.s.turn = 1; botMove(); } else render();
+  }
+
+  function undo() {
+    if (!S.hist.length || S.thinking) return;
+    var h = S.hist.pop();
+    S.s = h.s; S.last = h.last; S.cards = h.cards; S.moves = h.moves; S.log.length = h.log;
+    S.over = null; S.sel = null;
+    say("Took that back.", "");
+    render();
+  }
+
+  // ---------- rendering ----------
+  var boardEl = $("board");
+
+  function renderBoard() {
+    var s = S.s, flip = S.playerColor === -1, hints = {};
+    if (S.sel !== null && S.tool === "move") {
+      var p0 = s.b[S.sel], pc0 = sign(p0);
+      var ls = C.legalMoves({ b: s.b, turn: pc0, castle: s.castle, ep: s.ep, over: 0 });
+      for (var i = 0; i < ls.length; i++) if (ls[i].f === S.sel) hints[ls[i].t] = s.b[ls[i].t] !== 0 || ls[i].fl === 1 ? 2 : 1;
+    }
+    var checked = {};
+    for (var j = 0; j < 64; j++) { var pj = s.b[j]; if (abs(pj) === K && C.isAttacked(s.b, j, -sign(pj))) checked[j] = true; }
+    var focused = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.sq : null;
+    var html = "";
+    for (var k = 0; k < 64; k++) {
+      var sq = flip ? 63 - k : k, r = sq >> 3, c = sq & 7, p = s.b[sq];
+      var cls = "sq " + ((r + c) % 2 === 1 ? "d" : "l");
+      if (S.last && (S.last[0] === sq || S.last[1] === sq)) cls += " last";
+      if (S.sel === sq) cls += " sel";
+      if (hints[sq]) cls += " hint" + (hints[sq] === 2 ? " cap" : "");
+      if (checked[sq]) cls += " check";
+      var label = sqName(sq) + (p ? ", " + (p > 0 ? "white " : "black ") + NAMES[abs(p)] : ", empty");
+      html += '<button type="button" class="' + cls + '" data-sq="' + sq + '" aria-label="' + label + '">';
+      if ((k & 7) === 0) html += '<span class="co r">' + (8 - r) + "</span>";
+      if ((k >> 3) === 7) html += '<span class="co f">' + "abcdefgh"[c] + "</span>";
+      if (p) html += '<span class="pc ' + (p > 0 ? "w" : "b") + '">' + GL[abs(p)] + VS + "</span>";
+      html += "</button>";
+    }
+    boardEl.innerHTML = html;
+    boardEl.classList.toggle("locked", S.thinking || !!S.over);
+    if (focused) { var el = boardEl.querySelector('[data-sq="' + focused + '"]'); if (el) el.focus(); }
+  }
+
+  function renderLog() {
+    var el = $("log");
+    if (!S.log.length) { el.innerHTML = '<li><span class="who"></span><span class="empty">No moves yet.</span></li>'; return; }
+    var h = "";
+    for (var i = 0; i < S.log.length; i++) {
+      var e = S.log[i];
+      h += '<li><span class="who">' + (e.who === "you" ? "You" : "Bot") + "</span><span>" + e.text +
+        (e.why ? '<span class="why"><span class="yc"></span> ' + e.why.replace("Yellow card: ", "") + "</span>" : "") + "</span></li>";
+    }
+    el.innerHTML = h;
+    el.scrollTop = el.scrollHeight;
+  }
+
+  function renderPanel() {
+    $("botName").textContent = S.level.name;
+    $("botElo").textContent = "~" + S.level.elo;
+    $("think").textContent = S.thinking ? "is thinking…" : "";
+    var cards = "";
+    if (S.cards) cards = '<span class="yc"></span> ' + plural(S.cards, "yellow card");
+    $("cards").innerHTML = cards;
+    var st = $("status");
+    st.textContent = S.thinking ? S.level.name + " is thinking…" : S.msg;
+    st.className = "status" + (S.msgKind ? " " + S.msgKind : "");
+    $("sideW").setAttribute("aria-pressed", S.playerColor === 1);
+    $("sideB").setAttribute("aria-pressed", S.playerColor === -1);
+    $("optCheat").checked = S.opts.cheat;
+    $("optOpp").checked = S.opts.moveOpp; $("optManual").checked = S.opts.manual;
+    $("optOpp").disabled = $("optManual").disabled = !S.opts.cheat;
+    $("rowOpp").classList.toggle("off", !S.opts.cheat); $("rowManual").classList.toggle("off", !S.opts.cheat);
+    $("toolGroup").hidden = !S.opts.cheat;
+    var tbs = document.querySelectorAll("[data-tool]");
+    for (var i = 0; i < tbs.length; i++) tbs[i].setAttribute("aria-pressed", tbs[i].dataset.tool === S.tool);
+    $("palette").hidden = S.tool !== "add";
+    var pbs = document.querySelectorAll("#palette button");
+    for (var j = 0; j < pbs.length; j++) pbs[j].setAttribute("aria-pressed", +pbs[j].dataset.p === S.spawn);
+    $("letBot").hidden = !(S.opts.cheat && S.opts.manual) || !!S.over;
+    $("letBot").disabled = S.thinking;
+    $("undo").disabled = !S.hist.length || S.thinking;
+  }
+
+  function render() { renderBoard(); renderPanel(); renderLog(); }
+
+  // ---------- wiring ----------
+  boardEl.addEventListener("click", function (e) {
+    var btn = e.target.closest ? e.target.closest(".sq") : null;
+    if (btn) onSquare(+btn.dataset.sq);
+  });
+
+  var sel = $("level");
+  C.LEVELS.forEach(function (l, i) {
+    var o = document.createElement("option");
+    o.value = i; o.textContent = l.name + " · " + l.elo;
+    sel.appendChild(o);
+  });
+  sel.value = 2;
+  sel.addEventListener("change", function () { S.level = C.LEVELS[+sel.value]; render(); });
+
+  $("sideW").addEventListener("click", function () { if (S.playerColor !== 1) { S.playerColor = 1; newGame(); } });
+  $("sideB").addEventListener("click", function () { if (S.playerColor !== -1) { S.playerColor = -1; newGame(); } });
+  $("newGame").addEventListener("click", newGame);
+  $("undo").addEventListener("click", undo);
+  $("letBot").addEventListener("click", function () {
+    if (S.thinking || S.over) return;
+    S.moves = 0;
+    botMove();
+  });
+  $("optCheat").addEventListener("change", function (e) {
+    S.opts.cheat = e.target.checked;
+    if (!S.opts.cheat) { S.tool = "move"; S.sel = null; }
+    render();
+  });
+  $("optOpp").addEventListener("change", function (e) { S.opts.moveOpp = e.target.checked; render(); });
+  $("optManual").addEventListener("change", function (e) { S.opts.manual = e.target.checked; render(); });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-tool]"), function (b) {
+    b.addEventListener("click", function () { S.tool = b.dataset.tool; S.sel = null; render(); });
+  });
+
+  var pal = $("palette"), ph = "";
+  [1, -1].forEach(function (col) {
+    [Q, R, B, N, P, K].forEach(function (ty) {
+      ph += '<button type="button" class="' + (col === 1 ? "w" : "b") + '" data-p="' + (col * ty) + '" aria-label="' +
+        (col === 1 ? "White " : "Black ") + NAMES[ty] + '" aria-pressed="false">' + GL[ty] + VS + "</button>";
+    });
+  });
+  pal.innerHTML = ph;
+  pal.addEventListener("click", function (e) {
+    var b = e.target.closest ? e.target.closest("button") : null;
+    if (!b) return;
+    S.spawn = +b.dataset.p; render();
+  });
+
+  newGame();
+})();
+</script>
+
+</body></html>
