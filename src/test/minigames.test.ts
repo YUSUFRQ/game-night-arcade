@@ -7,16 +7,21 @@ if (!match?.[1]) throw new Error("Game catalogue missing");
 const games = new Function(`return (${match[1]})`)() as Array<{id: string; file: string; categories: string[]}>;
 
 describe("Minigames catalogue", () => {
-  it.each(["free-move-chess", "connect-four", "tic-tac-toe", "wordle"])("includes %s in Minigames", (id) => {
+  it.each([
+    "free-move-chess", "connect-four", "tic-tac-toe", "wordle",
+    "2048", "minesweeper", "horror-paper-scissors", "snake",
+  ])("includes %s in Minigames", (id) => {
     expect(games.find(game => game.id === id)?.categories).toContain("Minigames");
   });
   it("keeps the two major games outside Minigames", () => {
     expect(games.filter(game => !game.categories.includes("Minigames")).map(game => game.id)).toEqual(["dead-lot", "hollow"]);
   });
-  it.each(["connect-four", "tic-tac-toe", "wordle"])("ships %s as standalone HTML", id => {
-    const game = games.find(game => game.id === id);
-    if (!game) throw new Error(`Missing ${id}`);
-    expect(game.file).toBe(`${id}.html`);
-    expect(readFileSync(`public/arcade-den/${game.file}`, "utf8").toLowerCase()).toContain("<!doctype html>");
+  it("lists the horror rock-paper-scissors game under Horror", () => {
+    expect(games.find(game => game.id === "horror-paper-scissors")?.categories).toContain("Horror");
+  });
+  it("ships every game as a standalone HTML file", () => {
+    for (const game of games) {
+      expect(readFileSync(`public/arcade-den/${game.file}`, "utf8").toLowerCase()).toContain("<!doctype html>");
+    }
   });
 });

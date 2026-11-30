@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Snake</title>
+<style>
+:root{--bg:#fff;--fg:#121213;--line:#d3d6da;--fill:#878a8c;--c:#6aaa64;--p:#c9b458;--a:#787c7e;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121213;--fg:#fff;--line:#3a3a3c;--fill:#565758;--c:#538d4e;--p:#b59f3b;--a:#3a3a3c;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121213;--fg:#fff;--line:#3a3a3c;--fill:#565758;--c:#538d4e;--p:#b59f3b;--a:#3a3a3c;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--fg);font-family:"Clear Sans","Helvetica Neue",Arial,sans-serif;display:flex;flex-direction:column;align-items:center;-webkit-user-select:none;user-select:none;overscroll-behavior:none}
+[hidden]{display:none!important}
+header{width:100%;max-width:500px;height:50px;display:flex;align-items:center;justify-content:center;border-bottom:1px solid var(--line);position:relative;flex:none}
+h1{margin:0;font:700 1.9rem/1 Georgia,"Times New Roman",serif}
+#theme,#back{position:absolute;background:none;border:0;color:var(--fg);width:36px;height:36px;cursor:pointer;border-radius:6px}
+#theme{right:12px;font-size:1.25rem}#back{left:12px;font-size:1.4rem}
+main{width:100%;max-width:460px;padding:16px;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;align-items:center}
+.menu{display:flex;flex-direction:column;gap:12px;width:100%;max-width:340px;margin-top:40px}
+.mh{margin:0 0 8px;text-align:center;font:700 1.15rem Georgia,"Times New Roman",serif}
+.mb{height:64px;border:0;border-radius:4px;color:#fff;font:700 1.15rem "Helvetica Neue",Arial,sans-serif;text-transform:uppercase;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.mb small{font:400 .72rem "Helvetica Neue",Arial,sans-serif;text-transform:none;opacity:.9}
+.mb.g{background:var(--c)}.mb.y{background:var(--p)}.mb.a{background:var(--a)}.mb.x{background:var(--fg);color:var(--bg)}
+.hint{text-align:center;font-size:.78rem;opacity:.7;margin:6px 0 0}
+#gm{display:flex;flex-direction:column;gap:14px;align-items:center;width:100%}
+.score{display:flex;gap:6px;width:100%}
+.score div{flex:1;text-align:center;border:2px solid var(--line);padding:6px 0}
+.score b{display:block;font:400 1.7rem "Helvetica Neue",Arial,sans-serif}.score span{font-size:.7rem}
+#wrap{position:relative;width:100%;max-width:420px;aspect-ratio:1;border:2px solid var(--fill)}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+#ov{position:absolute;inset:0;background:color-mix(in srgb,var(--bg) 82%,transparent);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center}
+#ov h2{margin:0;font:700 1.6rem Georgia,"Times New Roman",serif}
+#ov p{margin:0;font-size:.9rem}
+.btn{background:var(--c);color:#fff;border:0;border-radius:4px;font:700 1.05rem "Helvetica Neue",Arial,sans-serif;text-transform:uppercase;padding:0 28px;height:48px;cursor:pointer}
+#theme:focus-visible,#back:focus-visible,.btn:focus-visible,.mb:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+</style></head>
+<body>
+<header><button id="back" aria-label="Back" hidden>&#8592;</button><h1>Snake</h1><button id="theme" aria-label="Toggle theme">&#9680;</button></header>
+<main>
+<div class="menu" id="menu"></div>
+<div id="gm" hidden>
+<div class="score"><div><b id="sc">0</b><span>Score</span></div><div><b id="bs">0</b><span id="bl">Best</span></div></div>
+<div id="wrap"><canvas id="cv" width="600" height="600"></canvas>
+<div id="ov"></div></div>
+<p class="hint">Arrow keys or WASD to move, Space to pause. On touch, swipe on the board.</p>
+</div>
+</main>
+<script>
+const N=20,SP={easy:[230,'Easy'],norm:[150,'Normal'],fast:[100,'Fast'],demon:[50,'Demon']};
+const ld=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
+const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let cfg=ld('sn-cfg',{dark:null,mode:'norm'}),best=ld('sn-best',{});
+const $=id=>document.getElementById(id);
+function theme(){const r=document.documentElement;if(cfg.dark===null)r.removeAttribute('data-theme');else r.setAttribute('data-theme',cfg.dark?'dark':'light')}
+theme();
+$('theme').onclick=()=>{const d=cfg.dark===null?matchMedia('(prefers-color-scheme:dark)').matches:cfg.dark;cfg.dark=!d;sv('sn-cfg',cfg);theme();draw()};
+const cv=$('cv'),ctx=cv.getContext('2d'),U=cv.width/N;
+let snake,dir,queue,food,score,state='idle',last=0,acc=0,pop=0,raf,scr;
+const col=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function spawn(){let p;do{p={x:Math.floor(Math.random()*N),y:Math.floor(Math.random()*N)}}while(snake.some(s=>s.x==p.x&&s.y==p.y));food=p;pop=1}
+function reset(){snake=[{x:6,y:10},{x:5,y:10},{x:4,y:10}];dir={x:1,y:0};queue=[];score=0;spawn();state='idle';acc=0;sc();overlay('ready')}
+function sc(){$('sc').textContent=score;$('bs').textContent=best[cfg.mode]||0;$('bl').textContent='Best ('+SP[cfg.mode][1]+')'}
+function overlay(k){const o=$('ov');o.hidden=k=='none';if(k=='none')return;
+const t={ready:['Ready?','Press an arrow key or swipe to start'],paused:['Paused','Press Space to continue'],over:['Game over','Score: '+score+(score&&score>=(best[cfg.mode]||0)?' \u2013 new best!':'')]}[k];
+o.innerHTML='<h2>'+t[0]+'</h2><p>'+t[1]+'</p>'+(k=='over'?'<button class="btn" id="re">Play again</button>':k=='paused'?'<button class="btn" id="re">Resume</button>':'');
+const b=$('re');if(b)b.onclick=()=>k=='over'?(reset(),begin()):toggle()}
+function begin(){if(state=='idle'){state='run';last=performance.now();overlay('none')}}
+function turn(x,y){if(state=='over')return;const ref=queue.length?queue[queue.length-1]:dir;if(ref.x==-x&&ref.y==-y||ref.x==x&&ref.y==y)return;if(queue.length<3)queue.push({x,y});begin()}
+function toggle(){if(state=='run'){state='pause';overlay('paused')}else if(state=='pause'){state='run';last=performance.now();overlay('none')}}
+function step(){if(queue.length)dir=queue.shift();const h={x:snake[0].x+dir.x,y:snake[0].y+dir.y};
+const eat=h.x==food.x&&h.y==food.y;const body=eat?snake:snake.slice(0,-1);
+if(h.x<0||h.y<0||h.x>=N||h.y>=N||body.some(s=>s.x==h.x&&s.y==h.y)){state='over';if(score>(best[cfg.mode]||0)){best[cfg.mode]=score;sv('sn-best',best)}overlay('over');sc();return}
+snake.unshift(h);if(eat){score++;sc();spawn()}else snake.pop()}
+function rr(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill()}
+function draw(){const c=col('--c'),p=col('--p'),l=col('--line');ctx.clearRect(0,0,cv.width,cv.height);
+ctx.fillStyle=col('--bg');ctx.fillRect(0,0,cv.width,cv.height);
+ctx.globalAlpha=.35;ctx.fillStyle=l;for(let y=0;y<N;y++)for(let x=0;x<N;x++)if((x+y)%2)ctx.fillRect(x*U,y*U,U,U);ctx.globalAlpha=1;
+if(food){const s=pop>0?1+pop*.35:1;ctx.fillStyle=p;ctx.beginPath();ctx.arc((food.x+.5)*U,(food.y+.5)*U,U*.36*s,0,7);ctx.fill();if(pop>0)pop=Math.max(0,pop-.12)}
+ctx.fillStyle=c;snake.forEach((s,i)=>{const g=i==0?1:2;rr(s.x*U+g,s.y*U+g,U-2*g,U-2*g,i==0?U*.35:U*.22)});
+if(snake.length){const h=snake[0],ex=dir.x,ey=dir.y,px=-ey,py=ex,cx=(h.x+.5)*U+ex*U*.12,cy=(h.y+.5)*U+ey*U*.12;ctx.fillStyle='#fff';for(const s of[-1,1]){ctx.beginPath();ctx.arc(cx+px*s*U*.2,cy+py*s*U*.2,U*.1,0,7);ctx.fill()}}}
+function loop(t){const ms=SP[cfg.mode][0];if(state=='run'){acc+=t-last;last=t;if(acc>250)acc=ms;while(acc>=ms&&state=='run'){acc-=ms;step()}}draw();raf=requestAnimationFrame(loop)}
+document.addEventListener('keydown',e=>{if(scr!='game')return;const k=e.key.toLowerCase(),m={arrowup:[0,-1],w:[0,-1],arrowdown:[0,1],s:[0,1],arrowleft:[-1,0],a:[-1,0],arrowright:[1,0],d:[1,0]}[k];
+if(m){e.preventDefault();turn(m[0],m[1])}else if(k==' '||k=='p'){e.preventDefault();if(state=='over')return;if(state=='idle')return;toggle()}else if(k=='enter'&&state=='over'){reset();begin()}});
+let t0=null;const w=$('wrap');
+w.addEventListener('touchstart',e=>{const t=e.touches[0];t0={x:t.clientX,y:t.clientY}},{passive:true});
+w.addEventListener('touchmove',e=>{e.preventDefault();if(!t0)return;const t=e.touches[0],dx=t.clientX-t0.x,dy=t.clientY-t0.y;if(Math.max(Math.abs(dx),Math.abs(dy))>22){Math.abs(dx)>Math.abs(dy)?turn(dx>0?1:-1,0):turn(0,dy>0?1:-1);t0={x:t.clientX,y:t.clientY}}},{passive:false});
+w.addEventListener('touchend',()=>{t0=null});
+const mb=(t,s,c,f)=>{const e=document.createElement('button');e.className='mb '+c;e.innerHTML=t+'<small>'+s+'</small>';e.onclick=f;return e};
+function go(s){scr=s;const m=$('menu');m.innerHTML='';m.hidden=s=='game';$('gm').hidden=s!='game';$('back').hidden=s=='home';
+if(s=='home'){m.append(Object.assign(document.createElement('p'),{className:'mh',textContent:'Choose a speed'}),
+mb('Easy','Best: '+(best.easy||0),'g',()=>start('easy')),mb('Normal','Best: '+(best.norm||0),'y',()=>start('norm')),mb('Fast','Best: '+(best.fast||0),'a',()=>start('fast')),mb('Demon','Best: '+(best.demon||0),'x',()=>start('demon')));
+cancelAnimationFrame(raf)}}
+function start(k){cfg.mode=k;sv('sn-cfg',cfg);go('game');reset();cancelAnimationFrame(raf);raf=requestAnimationFrame(t=>{last=t;loop(t)})}
+$('back').onclick=()=>{state='idle';go('home')};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&state=='run')toggle()});
+go('home');
+</script></body></html>
