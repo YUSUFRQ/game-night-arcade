@@ -14,3 +14,9 @@
 - [x] Add the uploaded wheel game as a Minigames entry with a small homepage icon.
 - [x] Verify the catalogue and spin the wheel in the player.
 - [x] Deliver the game file plus the replacement homepage.
+
+# Flappy Bird, Dino Dash, and Breakout
+- [x] Test all three uploaded games as standalone HTML and fix any blocking issues.
+- [x] Add the working games as Minigames with small homepage icons.
+- [ ] Verify catalogue filtering and play each game through Arcade Den.
+- [ ] Deliver the three game files plus the replacement homepage.
