@@ -9,7 +9,7 @@ const games = new Function(`return (${match[1]})`)() as Array<{id: string; file:
 describe("Minigames catalogue", () => {
   it.each([
     "free-move-chess", "connect-four", "tic-tac-toe", "wordle",
-    "2048", "minesweeper", "horror-paper-scissors", "snake",
+    "2048", "minesweeper", "horror-paper-scissors", "snake", "mishap-wheel",
   ])("includes %s in Minigames", (id) => {
     expect(games.find(game => game.id === id)?.categories).toContain("Minigames");
   });

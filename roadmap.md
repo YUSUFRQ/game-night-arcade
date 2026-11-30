@@ -9,3 +9,8 @@
 - [x] List all four under Minigames so they get small homepage icons.
 - [x] Verify the catalogue and play each new game.
 - [x] Deliver the game files plus the replacement homepage.
+
+# Mishap Wheel
+- [x] Add the uploaded wheel game as a Minigames entry with a small homepage icon.
+- [x] Verify the catalogue and spin the wheel in the player.
+- [x] Deliver the game file plus the replacement homepage.
