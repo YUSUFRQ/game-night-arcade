@@ -18,5 +18,5 @@
 # Flappy Bird, Dino Dash, and Breakout
 - [x] Test all three uploaded games as standalone HTML and fix any blocking issues.
 - [x] Add the working games as Minigames with small homepage icons.
-- [ ] Verify catalogue filtering and play each game through Arcade Den.
-- [ ] Deliver the three game files plus the replacement homepage.
+- [x] Verify catalogue filtering and play each game through Arcade Den.
+- [ ] Get the three games onto the live site (waiting on how the user wants updates delivered).
