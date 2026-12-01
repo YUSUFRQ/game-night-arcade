@@ -19,4 +19,4 @@
 - [x] Test all three uploaded games as standalone HTML and fix any blocking issues.
 - [x] Add the working games as Minigames with small homepage icons.
 - [x] Verify catalogue filtering and play each game through Arcade Den.
-- [ ] Get the three games onto the live site: auto-publishing is set up; waits on the user making the new GitHub repo public and setting Pages source to GitHub Actions.
+- [x] Get the three games onto the live site: live at https://yusufrq.github.io/game-night-arcade/ via automatic publishing.
