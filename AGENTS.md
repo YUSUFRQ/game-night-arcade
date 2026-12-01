@@ -32,3 +32,4 @@ use the editor.
 ## Project structure
 - Keep the GitHub Pages experience as self-contained HTML sources in `public/arcade-den`; the TanStack index embeds it so the preview matches downloadable files without requiring a server on GitHub.
 - Preserve uploaded games' code and storage keys when adding them to the catalogue so existing gameplay and saves are unchanged.
+- `.github/workflows/pages.yml` publishes `public/arcade-den` to GitHub Pages on every push to the synced branch; keep that folder self-contained with relative links, because it is served as the site root there.
