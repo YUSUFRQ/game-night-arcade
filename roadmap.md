@@ -24,4 +24,8 @@
 # Drowned Caverns, Breach & Hold, Strike Zone, Memory Match + horror Mentalist
 - [x] Test all four uploads and the updated Mentalist.
 - [x] Add the three as big games and Memory Match as a minigame; swap in the horror Mentalist.
-- [ ] Confirm they are live on the GitHub site (publishes after the commit is pushed; check next turn).
+- [x] Confirm they are live on the GitHub site.
+
+# Views, likes and dislikes
+- [x] Shared views count that goes up each time a game is opened.
+- [x] Like and dislike buttons with percentages under each game.

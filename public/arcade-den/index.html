@@ -72,6 +72,14 @@ h2{font-family:Fredoka;font-size:22px;margin:0 0 14px}
 .mini-card .t{font-size:13px;font-weight:600;line-height:1.4;margin-top:8px;overflow-wrap:anywhere}
 #heading:empty{display:none}
 [hidden]{display:none!important}
+.stats{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px;padding-bottom:16px;border-bottom:1px solid var(--line)}
+.stats .views{color:var(--dim);font-weight:600;margin-right:auto}
+.vote{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 16px;border:1px solid var(--line);border-radius:999px;background:var(--panel2);color:var(--text);font:600 14px Inter;cursor:pointer}
+.vote:hover{border-color:var(--accent)}
+.vote:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.vote[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.vote.down[aria-pressed="true"]{background:#c9443f;border-color:#c9443f}
+.vote:disabled{opacity:.6;cursor:default}
 @media(max-width:760px){.mini-grid{grid-template-columns:repeat(auto-fill,minmax(88px,104px));gap:14px}header{gap:10px;padding:12px}.search input{font-size:13px}}
 @media(min-width:761px) and (max-width:1000px){.featured{grid-template-columns:minmax(0,1fr)}.featured .art{min-height:140px;max-height:180px}.featured h1{font-size:28px}.featured p{margin:8px 0}}
 @media(prefers-reduced-motion:reduce){.mini-card,.card{transition:none}.mini-card:hover,.card:hover{transform:none}}
@@ -100,7 +108,7 @@ h2{font-family:Fredoka;font-size:22px;margin:0 0 14px}
         <button class="btn ghost" onclick="fullscreen()">⛶ Fullscreen</button>
         <button class="btn ghost" onclick="go('')">← All games</button>
       </div>
-      <div class="about" id="pabout"></div>
+      <div class="about"><div class="stats" id="pstats"></div><div id="pabout"></div></div>
       <h2>More games</h2>
       <div class="grid" id="more"></div>
     </section>
@@ -215,15 +223,51 @@ function go(id){location.hash=id?"#/"+id:"";if(!id)history.replaceState(null,"",
 function route(){
   const id=location.hash.replace("#/","");const g=GAMES.find(x=>x.id===id);
   $("home").style.display=g?"none":"";$("player").style.display=g?"block":"none";
-  if(!g){$("frame").src="about:blank";renderHome();document.title="Arcade Den – Free Games";return}
+  if(!g){viewed=null;$("frame").src="about:blank";renderHome();document.title="Arcade Den – Free Games";return}
   document.title=g.title+" – Arcade Den";
   if(!$("frame").src.endsWith(g.file))$("frame").src=g.file;
   $("frame").title=g.title;
   $("frame").parentElement.classList.toggle("miniplayer",g.categories.includes("Minigames"));
   $("ptitle").textContent=g.title;
+  if(viewed!==g.id){viewed=g.id;stats=null;renderStats();callStats("record_game_view",{p_game:g.id})}
   $("pabout").innerHTML=`<h3>About ${g.title}</h3><p>${g.description}</p><h3>How to play</h3><p>${g.controls}</p><div class="tags">${g.categories.map(c=>`<span class="tag">${c}</span>`).join("")}</div>`;
   $("more").innerHTML=GAMES.filter(x=>x.id!==g.id).map(card).join("");
   scrollTo(0,0);
+}
+/* ===== Shared views and likes (Lovable Cloud) ===== */
+const API="https://c--48b60133-a680-4ffb-ae8f-58be63615e75-prod.lovable.cloud/rest/v1/rpc/";
+const API_KEY="sb_publishable_Q7O5_qId_tF8vrj9nwtj7g_ONFw92a2";
+let viewed=null,stats=null;
+function voterId(){
+  let v=null;try{v=localStorage.getItem("arcade-den-voter")}catch(e){}
+  if(!/^[0-9a-f-]{36}$/.test(v||"")){
+    v=(crypto.randomUUID?crypto.randomUUID():"10000000-1000-4000-8000-100000000000".replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16)));
+    try{localStorage.setItem("arcade-den-voter",v)}catch(e){}
+  }
+  return v;
+}
+function percent(part,total){return total?Math.round(part/total*100):0}
+function renderStats(){
+  const s=stats;
+  if(!s){$("pstats").innerHTML=`<span class="views">👁 – views</span>`;return}
+  const total=s.likes+s.dislikes;
+  $("pstats").innerHTML=`<span class="views">👁 ${s.views.toLocaleString()} ${s.views===1?"view":"views"}</span>`
+    +`<button class="vote up" aria-pressed="${s.my_vote===1}" aria-label="Like, ${percent(s.likes,total)} percent" onclick="vote(1)">👍 Like <b>${percent(s.likes,total)}%</b></button>`
+    +`<button class="vote down" aria-pressed="${s.my_vote===-1}" aria-label="Dislike, ${percent(s.dislikes,total)} percent" onclick="vote(-1)">👎 Dislike <b>${percent(s.dislikes,total)}%</b></button>`;
+}
+async function callStats(fn,body){
+  const id=body.p_game;
+  try{
+    const r=await fetch(API+fn,{method:"POST",headers:{apikey:API_KEY,"Content-Type":"application/json"},body:JSON.stringify({...body,p_voter:voterId()})});
+    if(!r.ok)throw new Error(r.status);
+    const row=(await r.json())[0];
+    if(row&&viewed===id){stats={views:+row.views,likes:+row.likes,dislikes:+row.dislikes,my_vote:+row.my_vote};renderStats()}
+  }catch(e){console.warn("Game stats unavailable",e)}
+}
+function vote(v){
+  if(!viewed||!stats)return;
+  document.querySelectorAll("#pstats .vote").forEach(b=>b.disabled=true);
+  callStats("cast_game_vote",{p_game:viewed,p_vote:stats.my_vote===v?0:v}).then(renderStats);
 }
 function fullscreen(){const f=$("frame");(f.requestFullscreen||f.webkitRequestFullscreen).call(f)}
 $("q").addEventListener("input",()=>{if(location.hash)go('');renderHome()});

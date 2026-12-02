@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 const html = readFileSync("public/arcade-den/index.html", "utf8");
@@ -19,6 +19,18 @@ describe("Minigames catalogue", () => {
   });
   it("lists the horror rock-paper-scissors game under Horror", () => {
     expect(games.find(game => game.id === "horror-paper-scissors")?.categories).toContain("Horror");
+  });
+  it("registers every game for views and likes", () => {
+    const sql = readdirSync("drizzle/migrations").map(f => readFileSync(`drizzle/migrations/${f}`, "utf8")).join("\n");
+    for (const game of games) expect(sql).toContain(`('${game.id}')`);
+  });
+  it("shows like and dislike as a share of all votes", () => {
+    const src = html.match(/function percent[^\n]*/)?.[0];
+    if (!src) throw new Error("percent missing");
+    const percent = new Function(`${src};return percent`)() as (part: number, total: number) => number;
+    expect(percent(3, 4)).toBe(75);
+    expect(percent(1, 4)).toBe(25);
+    expect(percent(0, 0)).toBe(0);
   });
   it("ships every game as a standalone HTML file", () => {
     for (const game of games) {
