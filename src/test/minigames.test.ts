@@ -10,12 +10,12 @@ describe("Minigames catalogue", () => {
   it.each([
     "free-move-chess", "connect-four", "tic-tac-toe", "wordle",
     "2048", "minesweeper", "horror-paper-scissors", "snake", "mishap-wheel",
-    "flappy-bird", "dino-dash", "breakout",
+    "flappy-bird", "dino-dash", "breakout", "memory-match",
   ])("includes %s in Minigames", (id) => {
     expect(games.find(game => game.id === id)?.categories).toContain("Minigames");
   });
-  it("keeps the two major games outside Minigames", () => {
-    expect(games.filter(game => !game.categories.includes("Minigames")).map(game => game.id)).toEqual(["dead-lot", "hollow"]);
+  it("keeps the major games outside Minigames", () => {
+    expect(games.filter(game => !game.categories.includes("Minigames")).map(game => game.id)).toEqual(["dead-lot", "hollow", "drowned-caverns", "breach-and-hold", "strike-zone"]);
   });
   it("lists the horror rock-paper-scissors game under Horror", () => {
     expect(games.find(game => game.id === "horror-paper-scissors")?.categories).toContain("Horror");

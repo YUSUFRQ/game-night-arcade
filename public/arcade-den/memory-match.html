@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Memory Match</title>
+<style>
+:root{--bg:#fff;--fg:#121213;--line:#d3d6da;--fill:#878a8c;--c:#6aaa64;--p:#c9b458;--a:#787c7e;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121213;--fg:#fff;--line:#3a3a3c;--fill:#565758;--c:#538d4e;--p:#b59f3b;--a:#3a3a3c;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121213;--fg:#fff;--line:#3a3a3c;--fill:#565758;--c:#538d4e;--p:#b59f3b;--a:#3a3a3c;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--fg);font-family:"Clear Sans","Helvetica Neue",Arial,sans-serif;display:flex;flex-direction:column;align-items:center;-webkit-user-select:none;user-select:none}
+[hidden]{display:none!important}
+header{width:100%;max-width:500px;height:50px;display:flex;align-items:center;justify-content:center;border-bottom:1px solid var(--line);position:relative;flex:none}
+h1{margin:0;font:700 1.9rem/1 Georgia,"Times New Roman",serif}
+#theme,#back{position:absolute;background:none;border:0;color:var(--fg);width:36px;height:36px;cursor:pointer;border-radius:6px}
+#theme{right:12px;font-size:1.25rem}#back{left:12px;font-size:1.4rem}
+main{width:100%;padding:16px;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;align-items:center}
+.menu{display:flex;flex-direction:column;gap:10px;width:100%;max-width:340px;margin-top:20px}
+.mh{margin:0 0 4px;text-align:center;font:700 1.15rem Georgia,"Times New Roman",serif}
+.mb{height:58px;border:0;border-radius:4px;color:#fff;font:700 1.05rem "Helvetica Neue",Arial,sans-serif;text-transform:uppercase;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.mb small{font:400 .72rem "Helvetica Neue",Arial,sans-serif;text-transform:none;opacity:.92}
+.mb.g{background:var(--c)}.mb.y{background:var(--p)}.mb.a{background:var(--a)}.mb.x{background:var(--fg);color:var(--bg)}.mb.l{background:linear-gradient(90deg,var(--c),var(--p))}
+#gm{display:flex;flex-direction:column;gap:12px;align-items:center;max-width:100%}
+.score{display:flex;gap:6px;width:100%;max-width:340px}
+.score div{flex:1;text-align:center;border:2px solid var(--line);padding:6px 0}
+.score b{display:block;font:400 1.5rem "Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums}.score span{font-size:.7rem}
+#status{min-height:22px;font-weight:700;text-align:center;font-size:.95rem}
+#wrap{overflow:auto;max-width:100%;padding:2px}
+#board{display:grid;grid-template-columns:repeat(var(--n),var(--s));gap:var(--gap);width:max-content}
+.card{width:var(--s);height:var(--s);perspective:500px;cursor:pointer}
+.in{position:relative;width:100%;height:100%;transition:transform .3s;transform-style:preserve-3d}
+.card.up .in,.card.m .in{transform:rotateY(180deg)}
+.f,.b{position:absolute;inset:0;border-radius:max(2px,calc(var(--s)*.12));backface-visibility:hidden;-webkit-backface-visibility:hidden;display:flex;align-items:center;justify-content:center;box-sizing:border-box}
+.f{background:var(--a)}
+.card:not(.up):not(.m):hover .f{background:var(--fill)}
+.b{background:var(--line);transform:rotateY(180deg);font-size:calc(var(--s)*.6);line-height:1}
+.b svg{width:84%;height:84%}
+.card.m .b{background:color-mix(in srgb,var(--c) 28%,var(--line));box-shadow:inset 0 0 0 max(1px,calc(var(--s)*.07)) var(--c)}
+.card.x .b{box-shadow:inset 0 0 0 max(1px,calc(var(--s)*.07)) var(--p)}
+.card.t3 .b::after{content:'\00D7 3';position:absolute;right:6%;bottom:2%;font:700 calc(var(--s)*.24) 'Helvetica Neue',Arial,sans-serif;color:var(--fg);opacity:.8}.card.pend .b{box-shadow:inset 0 0 0 max(2px,calc(var(--s)*.07)) var(--p)}
+#ov{position:fixed;inset:0;background:color-mix(in srgb,var(--bg) 85%,transparent);display:flex;align-items:center;justify-content:center;z-index:5;padding:20px}
+#ov>div{background:var(--bg);border:2px solid var(--line);max-width:340px;width:100%;padding:22px;box-sizing:border-box;text-align:center;display:flex;flex-direction:column;gap:12px}
+#ov h2{margin:0;font:700 1.5rem Georgia,"Times New Roman",serif}#ov p{margin:0;font-size:.92rem;line-height:1.45}
+.btn{background:var(--c);color:#fff;border:0;border-radius:4px;font:700 1rem "Helvetica Neue",Arial,sans-serif;text-transform:uppercase;padding:0 22px;height:46px;cursor:pointer}.btn.s{background:var(--a)}
+.hint{text-align:center;font-size:.78rem;opacity:.7;margin:0;max-width:340px}
+#theme:focus-visible,#back:focus-visible,.btn:focus-visible,.mb:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.in{transition:none}}
+</style></head>
+<body>
+<header><button id="back" aria-label="Back" hidden>&#8592;</button><h1>Memory Match</h1><button id="theme" aria-label="Toggle theme">&#9680;</button></header>
+<main>
+<div class="menu" id="menu"></div>
+<div id="gm" hidden>
+<div class="score"><div><b id="tm">0:00</b><span>Time</span></div><div><b id="mv">0</b><span>Moves</span></div><div><b id="pr">0/0</b><span>Pairs</span></div></div>
+<div id="status"></div>
+<div id="wrap"><div id="board"></div></div>
+<p class="hint" id="hint"></p>
+</div>
+</main>
+<div id="ov" hidden><div id="ovc"></div></div>
+<script>
+const LV=[['Easy',3,'g'],['Normal',4,'g'],['Medium',6,'y'],['Hard',8,'y'],['Insane',12,'a'],['Nightmare',16,'a'],['Extreme',20,'x'],['Impossible',25,'l']];
+const EMO=['\u{1F34E}','\u{1F34C}','\u{1F347}','\u{1F353}','\u{1F352}','\u{1F351}','\u{1F34D}','\u{1F95D}','\u{1F34B}','\u{1F349}','\u{1F955}','\u{1F33D}','\u{1F344}','\u{1F335}','\u{1F33B}','\u{1F308}','\u2B50','\u{1F319}','\u{1F525}','\u{1F4A7}','\u2744\uFE0F','\u26A1','\u{1F436}','\u{1F431}','\u{1F438}','\u{1F435}','\u{1F43C}','\u{1F98A}','\u{1F419}','\u{1F98B}','\u{1F422}','\u{1F433}'];
+const SH=[a=>`<circle cx='50' cy='50' r='34' ${a}/>`,a=>`<rect x='18' y='18' width='64' height='64' rx='6' ${a}/>`,a=>`<polygon points='50,14 88,82 12,82' ${a}/>`,a=>`<polygon points='50,10 90,50 50,90 10,50' ${a}/>`,a=>`<polygon points='50,10 61,38 91,38 67,56 76,86 50,68 24,86 33,56 9,38 39,38' ${a}/>`,a=>`<polygon points='38,12 62,12 62,38 88,38 88,62 62,62 62,88 38,88 38,62 12,62 12,38 38,38' ${a}/>`,a=>`<polygon points='38,12 62,12 62,38 88,38 88,62 62,62 62,88 38,88 38,62 12,62 12,38 38,38' transform='rotate(45 50 50)' ${a}/>`,a=>`<polygon points='50,10 85,30 85,70 50,90 15,70 15,30' ${a}/>`,a=>`<path d='M50 86C14 58 10 34 28 22C40 15 50 24 50 32C50 24 60 15 72 22C90 34 86 58 50 86Z' ${a}/>`,a=>`<polygon points='50,12 88,40 74,84 26,84 12,40' ${a}/>`,a=>`<polygon points='12,38 54,38 54,18 90,50 54,82 54,62 12,62' ${a}/>`,a=>`<path d='M62 14A38 38 0 1 0 62 86A30 30 0 1 1 62 14Z' ${a}/>`];
+const ld=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
+const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let cfg=ld('mm-cfg',{dark:null}),best=ld('mm-best',{});
+const $=id=>document.getElementById(id);
+function theme(){const r=document.documentElement;if(cfg.dark===null)r.removeAttribute('data-theme');else r.setAttribute('data-theme',cfg.dark?'dark':'light')}
+theme();
+$('theme').onclick=()=>{const d=cfg.dark===null?matchMedia('(prefers-color-scheme:dark)').matches:cfg.dark;cfg.dark=!d;sv('mm-cfg',cfg);theme()};
+let T=-1,pend=false,lvl,n,pairs,cards,els,first,lock,phase,moves,found,t0,tmr,pvT,pvI,scr;
+const B=$('board');
+const sym=k=>{if(pairs<=32)return EMO[k];const hn=Math.ceil(pairs/24),col=`hsl(${Math.round((k/24|0)*360/hn)},78%,52%)`,ring=(k/12|0)%2;
+return `<svg viewBox='0 0 100 100'>`+SH[k%12](ring?`fill='none' stroke='${col}' stroke-width='10' stroke-linejoin='round'`:`fill='${col}'`)+`</svg>`};
+const fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+const secs=()=>t0?Math.floor((Date.now()-t0)/1000):0;
+function info(){$('mv').textContent=moves;$('pr').textContent=found+'/'+pairs;$('tm').textContent=fmt(secs())}
+function start(l){clearInterval(tmr);clearInterval(pvI);clearTimeout(pvT);lvl=l;n=LV[l][1];const total=n*n;pairs=total>>1;moves=found=0;first=null;lock=false;t0=0;$('ov').hidden=true;
+const keys=[];for(let k=0;k<pairs;k++)keys.push(k,k);if(total%2)keys.push(0);for(let i=keys.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[keys[i],keys[j]]=[keys[j],keys[i]]}
+T=total%2?0:-1;pend=false;cards=keys.map(k=>({k,up:0,m:0}));
+const gap=n>=16?2:n>=10?3:5,W=Math.min(innerWidth-32,720),s=Math.min(110,Math.max(14,Math.floor((W-gap*(n-1))/n)));
+B.style.setProperty('--n',n);B.style.setProperty('--s',s+'px');B.style.setProperty('--gap',gap+'px');
+B.innerHTML='';els=cards.map((c,i)=>{const e=document.createElement('div');e.className='card'+(c.k==T?' t3':'');e.dataset.i=i;e.innerHTML="<div class='in'><div class='f'></div><div class='b'>"+sym(c.k)+"</div></div>";B.appendChild(e);return e});
+$('hint').textContent=total%2?'Odd board: one symbol appears three times (marked \u00D73). Find all three.':'';
+phase='preview';cards.forEach((c,i)=>els[i].classList.add('up'));
+let ms=Math.min(20000,1500+pairs*60),end=Date.now()+ms;
+const say=()=>{$('status').textContent='Memorise! '+Math.max(0,Math.ceil((end-Date.now())/1000))+'s \u2013 tap a card to start now'};say();pvI=setInterval(say,250);pvT=setTimeout(play,ms);info()}
+function play(){if(phase!='preview')return;clearInterval(pvI);clearTimeout(pvT);phase='play';els.forEach(e=>e.classList.remove('up'));$('status').textContent='Find the pairs';t0=Date.now();tmr=setInterval(info,250);info()}
+function pick(i){if(phase=='preview')return play();if(phase!='play'||lock)return;const c=cards[i];if(c.m||c.up)return;c.up=1;els[i].classList.add('up');if(pend&&c.k==T){moves++;cards.forEach((x,j)=>{if(x.k==T){x.m=1;x.up=0;els[j].classList.remove('up','pend');els[j].classList.add('m')}});pend=false;found++;info();$('status').textContent='Triple found!';if(found==pairs)win();return}
+if(first==null){first=i;return}
+moves++;const f=cards[first];
+if(f.k==c.k&&c.k==T){pend=true;els[first].classList.add('pend');els[i].classList.add('pend');first=null;info();$('status').textContent='Triple! Find the third \u00D73 card';return}
+if(f.k==c.k){f.m=c.m=1;f.up=c.up=0;els[first].classList.add('m');els[i].classList.add('m');els[first].classList.remove('up');els[i].classList.remove('up');found++;first=null;info();if(found==pairs)win()}
+else{lock=true;const a=first,b=i;first=null;els[a].classList.add('x');els[b].classList.add('x');info();setTimeout(()=>{[a,b].forEach(k=>{cards[k].up=0;els[k].classList.remove('up','x')});lock=false},n>=12?650:850)}}
+function win(){phase='done';clearInterval(tmr);const t=Math.max(1,secs()),pb=best[lvl],nb=!pb||t<pb.t;if(nb){best[lvl]={t,m:moves};sv('mm-best',best)}info();$('status').textContent='Solved!';
+const nx=lvl<LV.length-1;
+$('ovc').innerHTML='<h2>'+(lvl==LV.length-1?'Impossible? Not for you.':'Level cleared!')+'</h2><p>'+LV[lvl][0]+' ('+n+'\u00D7'+n+')<br>'+fmt(t)+' in '+moves+' moves'+(nb?'<br><b>New best time!</b>':'<br>Best: '+fmt(pb.t))+'</p>'+(nx?'<button class="btn" id="o1">Next: '+LV[lvl+1][0]+'</button>':'')+'<button class="btn '+(nx?'s':'')+'" id="o2">Play again</button><button class="btn s" id="o3">Levels</button>';
+$('ov').hidden=false;if(nx)$('o1').onclick=()=>start(lvl+1);$('o2').onclick=()=>start(lvl);$('o3').onclick=()=>go('home')}
+B.addEventListener('click',e=>{const el=e.target.closest('.card');if(el)pick(+el.dataset.i)});
+const mb=(t,s,c,f)=>{const e=document.createElement('button');e.className='mb '+c;e.innerHTML=t+'<small>'+s+'</small>';e.onclick=f;return e};
+function go(s){scr=s;const mn=$('menu');mn.innerHTML='';mn.hidden=s=='game';$('gm').hidden=s!='game';$('back').hidden=s=='home';$('ov').hidden=true;
+if(s=='home'){clearInterval(tmr);clearInterval(pvI);clearTimeout(pvT);phase='';const h=document.createElement('p');h.className='mh';h.textContent='Choose a level';mn.append(h);
+LV.forEach(([nm,sz,c],i)=>{const p=(sz*sz)>>1,b=best[i];mn.append(mb(nm,sz+'\u00D7'+sz+' \u00B7 '+p+(sz%2?' sets (one is a triple)':' pairs')+' \u00B7 Best: '+(b?fmt(b.t):'-'),c,()=>{go('game');start(i)}))})}}
+$('back').onclick=()=>go('home');
+go('home');
+</script></body></html>

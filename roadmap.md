@@ -20,3 +20,8 @@
 - [x] Add the working games as Minigames with small homepage icons.
 - [x] Verify catalogue filtering and play each game through Arcade Den.
 - [x] Get the three games onto the live site: live at https://yusufrq.github.io/game-night-arcade/ via automatic publishing.
+
+# Drowned Caverns, Breach & Hold, Strike Zone, Memory Match + horror Mentalist
+- [x] Test all four uploads and the updated Mentalist.
+- [x] Add the three as big games and Memory Match as a minigame; swap in the horror Mentalist.
+- [ ] Confirm they are live on the GitHub site (publishes after the commit is pushed; check next turn).

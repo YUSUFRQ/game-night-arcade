@@ -117,6 +117,18 @@ const GAMES = [
     colors:["#5a1210","#030303"], categories:["Horror","Stealth"],
     description:"Something lives in these halls. Sneak through the dark, keep quiet, hide when you have to, and find your way out before it finds you.",
     controls:"WASD move · Shift sprint (loud) · C crouch (quiet) · F flashlight · E hide / open doors. On mobile, the left thumb moves." },
+  { id:"drowned-caverns", title:"The Drowned Caverns", file:"drowned-caverns.html", icon:"🕯️",
+    colors:["#1d5a6b","#020608"], categories:["Horror","Stealth"],
+    description:"You wake on a stone island in a black water cave. Four bridges lead to caverns, each hiding a glowing orb. Something lives down there — it can't see you, but it hears everything.",
+    controls:"WASD move · arrow keys or Q/E look · Shift run · C crouch · Z crawl · F flashlight. On mobile, the left stick moves and you drag the right side to look. Bring all 4 orbs back to the island, and keep your light off him." },
+  { id:"breach-and-hold", title:"Breach & Hold", file:"breach-and-hold.html", icon:"💥",
+    colors:["#c2702a","#07090c"], categories:["Action","Shooter","Strategy"],
+    description:"One life. Five defenders dug into a fortified house. Scout with your drone, blow a hole in the right wall and plant the defuser. First to three rounds wins.",
+    controls:"Mouse look · click shoot · WASD move · Shift walk quietly · Q drone · E plant defuser · B breach charge · G gadget · T throwable · F melee · R reload. On touch, the left thumb moves and you drag on the right to look." },
+  { id:"strike-zone", title:"Strike Zone FPS", file:"strike-zone.html", icon:"🔫",
+    colors:["#ff5a36","#0b0f14"], categories:["Action","Shooter"],
+    description:"Pick your loadout, map and game mode, then deploy. A full first-person shooter with weapons to swap, vehicles, utilities and achievements that are saved on this device.",
+    controls:"WASD move · Shift sprint · Space jump · C crouch · Z crawl · X slide · F or Enter fire · R reload · 1/2/3 weapons · E utility · V aim. On touch, use the stick and on-screen buttons, and drag anywhere to look." },
   { id:"free-move-chess", title:"Free Move Chess", file:"free-move-chess.html", icon:"♞",
     colors:["#c9a66b","#3b2a18"], categories:["Minigames","Strategy","Board","Puzzle"],
     description:"Chess where you don't follow the rules — but the bot does. Ignore checks, move twice, move the bot's pieces, and see how long it takes the bot to punish you.",
@@ -165,10 +177,14 @@ const GAMES = [
     colors:["#b388ff","#10182a"], categories:["Minigames","Action"],
     description:"Move the paddle, bounce the ball and clear every brick before your three lives run out. Your best score is saved on this device and browser.",
     controls:"Use Left and Right Arrow, the mouse, or touch-drag to move the paddle. Space or tap launches the ball; P pauses." },
+  { id:"memory-match", title:"Memory Match", file:"memory-match.html", icon:"🃏",
+    colors:["#6aaa64","#16251a"], categories:["Minigames","Puzzle"],
+    description:"Flip two cards at a time and find every matching pair. Eight levels from Easy to Impossible, and your best time on each is saved on this device.",
+    controls:"Tap or click a card to flip it, then another. Matching pairs stay face up; the rest flip back." },
 ];
 /* ========================================== */
 
-const ICONS={Minigames:"🕹️",All:"🎮",Action:"💥",Survival:"🔥",Horror:"👻",Stealth:"🤫",Strategy:"🧠",Board:"♟️",Puzzle:"🧩"};
+const ICONS={Minigames:"🕹️",All:"🎮",Action:"💥",Survival:"🔥",Horror:"👻",Stealth:"🤫",Shooter:"🔫",Strategy:"🧠",Board:"♟️",Puzzle:"🧩"};
 const cats=["All","Minigames",...new Set(GAMES.flatMap(g=>g.categories).filter(c=>c!=="Minigames"))];
 let cat="All";
 const $=id=>document.getElementById(id);

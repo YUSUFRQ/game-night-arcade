@@ -51,6 +51,36 @@ main{width:100%;max-width:460px;padding:16px;box-sizing:border-box;display:flex;
 .btn{background:var(--c);color:#fff;border:0;border-radius:4px;font:700 1rem "Helvetica Neue",Arial,sans-serif;text-transform:uppercase;padding:0 22px;height:46px;cursor:pointer}.btn.s{background:var(--a)}
 #theme:focus-visible,#back:focus-visible,.btn:focus-visible,.mb:focus-visible,.pk:focus-visible,.link:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.hand.shake{animation:none}}
+html:root:root:root{--bg:#0a0505;--fg:#eadcdc;--line:#3d1717;--fill:#6e2a2a;--c:#8a1616;--p:#a8741a;--a:#2b1515;color-scheme:dark}
+#theme{display:none}
+body{background:radial-gradient(ellipse at 50% 0,#1a0808,#050202 70%) fixed}
+h1{text-shadow:0 0 8px #8a1616;animation:flick 6s infinite}
+h1.gl{animation:none;color:#d22;transform:translateX(2px)}
+@keyframes flick{0%,92%,100%{opacity:1}93%{opacity:.25}94%{opacity:1}96%{opacity:.5}97%{opacity:1}}
+#vig{position:fixed;inset:0;pointer-events:none;z-index:3;background:radial-gradient(ellipse at center,transparent 42%,rgba(0,0,0,.88) 100%);animation:breathe 5s ease-in-out infinite}
+@keyframes breathe{50%{opacity:.7}}
+#blood{position:fixed;top:0;left:0;width:100%;height:150px;pointer-events:none;z-index:4;transform-origin:top;transform:scaleY(var(--blood,0));transition:transform 1.4s;opacity:.92}
+#flash{position:fixed;inset:0;background:#a00;opacity:0;pointer-events:none;z-index:6}
+#flash.on{animation:fl .5s}
+@keyframes fl{0%{opacity:.55}100%{opacity:0}}
+body.rumble main{animation:rum .4s}
+@keyframes rum{10%,50%,90%{transform:translate(-6px,2px)}30%,70%{transform:translate(6px,-3px)}}
+#wh{min-height:18px;text-align:center;font:italic .9rem Georgia,serif;color:#b33;opacity:0;transition:opacity 1.2s;letter-spacing:.1em}
+#wh.on{opacity:.9}
+.hand.eye{animation:blink 4s infinite}
+@keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.08)}}
+#js{position:fixed;inset:0;z-index:10;background:#000;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#js svg{width:min(100vw,100vh);height:min(100vw,100vh);max-width:720px;max-height:720px;animation:zoom .25s ease-out both}
+#js.calm svg{animation:none;opacity:0}
+@keyframes zoom{from{transform:scale(.4)}to{transform:scale(1.15)}}
+#js.shk svg{animation:jit .06s infinite}
+#js.still svg{animation:none;transform:scale(1.15)}
+@keyframes jit{25%{transform:translate(-8px,6px) scale(1.15)}50%{transform:translate(7px,-6px) scale(1.17)}75%{transform:translate(-5px,-7px) scale(1.15)}}
+#js .tx{position:absolute;bottom:20%;left:0;right:0;text-align:center;padding:0 22px;font:700 clamp(1.1rem,4.5vw,1.8rem) Georgia,serif;color:#f33;text-shadow:0 0 12px #000,0 2px 0 #000,0 0 3px #000;opacity:0;transition:opacity 1s}
+#js .tx.on{opacity:1}
+.jbs{position:absolute;bottom:5%;display:flex;gap:10px}
+.drip{transform-box:fill-box;transform-origin:top;animation:drip 2.2s ease-in both}
+@keyframes drip{from{transform:scaleY(0)}}
 </style></head>
 <body>
 <header><button id="back" aria-label="Back" hidden>&#8592;</button><h1>The Mentalist</h1><button id="theme" aria-label="Toggle theme">&#9680;</button></header>
@@ -59,14 +89,18 @@ main{width:100%;max-width:460px;padding:16px;box-sizing:border-box;display:flex;
 <div id="gm" hidden>
 <div class="score"><div><b id="sy">0</b><span>You</span></div><div><b id="st">0</b><span id="goal">Ties</span></div><div><b id="sb">0</b><span>Mentalist</span></div></div>
 <div class="meter"><span id="mt">Reading you: 0%</span><div><i id="mi"></i></div></div>
-<div class="arena"><div class="side"><span>You</span><div class="hand" id="hy">?</div></div><div class="side"><span>The Mentalist</span><div class="hand" id="hb">&#9749;</div></div></div>
-<div id="res"></div>
+<div class="arena"><div class="side"><span>You</span><div class="hand" id="hy">?</div></div><div class="side"><span>The Mentalist</span><div class="hand eye" id="hb">👁️</div></div></div>
+<div id="res"></div><div id="wh"></div>
 <div class="picks" id="picks"></div>
 <div class="notes"><h3>His notes on you</h3><ul id="nl"></ul></div>
 <div class="mem" id="mem"></div>
 </div>
 </main>
 <div id="ov" hidden><div id="ovc"></div></div>
+<div id='vig'></div>
+<svg id='blood' viewBox='0 0 400 140' preserveAspectRatio='none'><path fill='#7a0b0b' d='M0 0H400V18C390 18 388 70 380 70C372 70 372 22 360 22C340 22 340 100 330 100C320 100 322 28 300 28C280 28 284 56 272 56C262 56 262 24 240 24C220 24 222 124 210 124C198 124 200 30 180 30C160 30 164 64 150 64C138 64 140 26 120 26C100 26 102 90 92 90C82 90 84 24 60 24C40 24 44 50 32 50C22 50 24 20 0 20Z'/></svg>
+<div id='flash'></div>
+<div id='js' hidden><svg viewBox='0 0 400 400'><defs><radialGradient id='fg' cx='50%' cy='45%' r='60%'><stop offset='0' stop-color='#e9e2d6'/><stop offset='.7' stop-color='#b3a692'/><stop offset='1' stop-color='#2c1e18'/></radialGradient></defs><rect width='400' height='400' fill='#140000'/><ellipse cx='200' cy='205' rx='135' ry='172' fill='url(#fg)'/><ellipse cx='148' cy='168' rx='38' ry='48' fill='#000'/><ellipse cx='252' cy='168' rx='38' ry='48' fill='#000'/><circle cx='150' cy='170' r='6' fill='#fff'/><circle cx='250' cy='170' r='6' fill='#fff'/><path d='M100 118L186 142M300 118L214 142' stroke='#000' stroke-width='10'/><path d='M108 262Q200 396 292 262Q200 294 108 262Z' fill='#000'/><path d='M120 268L130 304L140 276L152 310L164 280L178 314L190 284L200 316L210 284L222 314L236 280L248 310L260 276L270 304L280 268Z' fill='#e6dfd0'/><g fill='none' stroke='#a00' stroke-linecap='round'><path class='drip' d='M148 214C140 260 158 300 146 380' stroke-width='9'/><path class='drip' d='M252 214C262 270 244 310 256 390' stroke-width='8' style='animation-delay:.2s'/><path class='drip' d='M200 330C196 360 206 380 200 400' stroke-width='10' style='animation-delay:.4s'/><path class='drip' d='M60 0C70 120 40 200 66 400' stroke-width='14' style='animation-delay:.1s'/><path class='drip' d='M330 0C320 140 350 240 330 400' stroke-width='16' style='animation-delay:.3s'/><path class='drip' d='M120 0C112 70 132 90 124 150' stroke-width='7' style='animation-delay:.5s'/><path class='drip' d='M280 0C290 60 270 100 282 160' stroke-width='7' style='animation-delay:.6s'/></g><g fill='#a00'><circle cx='120' cy='96' r='9'/><circle cx='290' cy='300' r='12'/><circle cx='88' cy='320' r='7'/><circle cx='350' cy='90' r='8'/></g></svg><div class='tx' id='jt'></div><div class='jbs' id='jbs' hidden><button class='btn' id='jb1'>Face him again</button><button class='btn s' id='jb2'>Run</button></div></div>
 <script>
 const ICON=['\u270A','\u270B','\u270C\uFE0F'],NAME=['Rock','Paper','Scissors'];
 const ld=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
@@ -101,17 +135,46 @@ if(lb[1]>=4&&lb[0]/lb[1]>=.5)o.push('After a loss you play what would have beate
 if(ls[1]>=4&&ls[0]/ls[1]>=.5)o.push('After a loss you dig in and repeat ('+p(ls)+').');
 if(wr[1]>=4&&wr[0]/wr[1]>=.5)o.push('After a win you repeat yourself ('+p(wr)+').');
 if(cy/(n-1)>=.45)o.push('You like to cycle Rock \u2192 Paper \u2192 Scissors.');
-return o.length?o.slice(0,3):['Your tells are subtle. Not subtle enough.']}
+const r=o.length?o.slice(0,3):['Your tells are subtle. Not subtle enough.'];if(n>=25)r.push('He knows which side of the bed you sleep on.');return r}
 /* ---------- game ---------- */
 const TAUNT={bw:['I knew it before you did.','Your hesitation gave it away.','Predictable. Pleasantly so.','Everyone reaches for that first.','It was all in your shoulders.'],bl:['Interesting. You changed your mind.','A lucky guess, or a better liar than I thought.','Hm. I\u2019ll remember that.','You surprised me. Once.','Don\u2019t get used to it.'],t:['Great minds\u2026','Dead even, for now.','We both blinked.']};
 const rnd=a=>a[Math.floor(Math.random()*a.length)];
+let AC,master,drone,hbT,whT,glT,soundOn=cfg.snd!==false,jsOn=cfg.js!==false;
+const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+function ac(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();const cp=AC.createDynamicsCompressor();master=AC.createGain();master.gain.value=.6;master.connect(cp);cp.connect(AC.destination)}catch(e){}}if(AC&&AC.state=='suspended')AC.resume();return AC}
+function tone(f,d,ty,v,f2){const a=soundOn&&ac();if(!a)return;const o=a.createOscillator(),g=a.createGain(),t=a.currentTime;o.type=ty||'sine';o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v||.2,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(master);o.start();o.stop(t+d)}
+function noise(d,v,hp){const a=soundOn&&ac();if(!a)return;const n=Math.floor(a.sampleRate*d),buf=a.createBuffer(1,n,a.sampleRate),dt=buf.getChannelData(0);for(let i=0;i<n;i++)dt[i]=(Math.random()*2-1)*(1-i/n);const s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();s.buffer=buf;f.type='highpass';f.frequency.value=hp;g.gain.value=v;s.connect(f);f.connect(g);g.connect(master);s.start()}
+const thump=()=>tone(62,.22,'sine',.55,38);
+function heart(){thump();setTimeout(thump,170);hbT=setTimeout(heart,Math.max(520,1100-(sc?sc.b*130:0)))}
+const WH=['behind you','i see you','don’t look away','closer','still here','he is writing it down'];
+function startSound(){stopSound();const a=soundOn&&ac();if(a){const o1=a.createOscillator(),o2=a.createOscillator(),g=a.createGain(),lp=a.createBiquadFilter();o1.type=o2.type='sawtooth';o1.frequency.value=55;o2.frequency.value=57.3;lp.type='lowpass';lp.frequency.value=140;g.gain.value=.05;o1.connect(lp);o2.connect(lp);lp.connect(g);g.connect(master);o1.start();o2.start();drone=[o1,o2];heart()}
+whT=setInterval(()=>{const w=$('wh');w.textContent=WH[Math.floor(Math.random()*WH.length)];w.classList.add('on');setTimeout(()=>w.classList.remove('on'),2200)},13000);
+glT=setInterval(()=>{const h=document.querySelector('h1');h.textContent='I SEE YOU';h.classList.add('gl');setTimeout(()=>{h.textContent='The Mentalist';h.classList.remove('gl')},150)},17000)}
+function stopSound(){clearTimeout(hbT);clearInterval(whT);clearInterval(glT);if(drone){drone.forEach(o=>{try{o.stop()}catch(e){}});drone=null}}
+function flash(){if(reduce)return;const f=$('flash');f.classList.remove('on');void f.offsetWidth;f.classList.add('on')}
+function scream(){noise(1.4,.9,300);tone(880,1.2,'sawtooth',.3,300);tone(932,1.2,'square',.2,310);tone(70,1.4,'sawtooth',.5,30)}
+const TA={bw:['I knew it before you did.','Your hand twitched. Right before. I watched it.','Shhh. It’s easier if you don’t think.','I’ll remember that.','I can hear you breathing.'],bl:['You got lucky. Luck runs out.','Hm. I’ll remember that.','Do that again. I want to see how you do it.','Interesting. I’ve written it down.','Smile while you can.'],t:['We’re thinking the same thing. That should worry you.','Two minds, one thought. Whose?','Closer. I’m almost inside.']};
+const FAVL=['You threw Rock so many times. If you want a fist that badly, you’ll find one severed under your bed tonight.','You love the open hand. There’s one on your pillow now. It waves when the lights go out.','You keep reaching for the scissors. Check your kitchen drawer tonight. One pair is missing.'];
+const GEN=['I’m right behind you. Don’t turn around.','Your room gets so quiet at night. I like that.','Did you hear that? No? Good.','Keep playing. I’m almost finished with you.','Whose breathing is that? It isn’t mine.'];
+const PL=['Rocks','Papers','Scissors'];
+function fav(){const n=H.length;if(n<6)return null;const c=[0,0,0];H.forEach(h=>c[h]++);const m=Math.max(...c);return m/n>=.38?c.indexOf(m):null}
+function roundLine(you,m){const n=H.length,pick=a=>a[Math.floor(Math.random()*a.length)];
+if(n>=6&&Math.random()<.4){const f=fav(),c=Math.random();if(f!=null&&c<.4)return FAVL[f];if(n>=3&&H[n-1]==H[n-2]&&H[n-2]==H[n-3]&&c<.7)return 'Three '+PL[m]+' in a row. Like a heartbeat. I can hear yours.';if(n>=2&&res(n-2)==-1&&c<.85)return 'You panic when you lose. I can smell it.';return pick(GEN)}
+return pick(you==-1?TA.bw:you==1?TA.bl:TA.t)}
+function fx(you){if(you==-1){document.body.classList.remove('rumble');void document.body.offsetWidth;if(!reduce)document.body.classList.add('rumble');flash();tone(45,.7,'sine',.9,28);noise(.25,.25,2000)}else if(you==1)tone(233,.5,'triangle',.12,196)}
+const WINTH=['You won. I let you.','Enjoy it. It’s the last thing I’ll let you have.','You beat me. I’ve noted exactly how.'],LOSTH=['I’ll remember that.','You were so easy to read. So loud.','I’m already behind you.','Sleep well. I won’t.'];
+function over2(){if(!jsOn)return over();const w=sc.y>sc.b,f=fav(),tx=!w&&f!=null?FAVL[f]:(w?WINTH:LOSTH)[Math.floor(Math.random()*(w?WINTH:LOSTH).length)];
+const j=$('js'),jt=$('jt');j.className='calm';j.hidden=false;jt.className='tx';jt.textContent='';$('jbs').hidden=true;tone(40,1.2,'sine',.3);
+setTimeout(()=>{j.className='';scream();flash();if(!reduce)setTimeout(()=>{j.className='shk'},250);setTimeout(()=>{j.className='still'},1700)},1000);
+setTimeout(()=>{jt.textContent=tx;jt.classList.add('on')},2300);setTimeout(()=>{$('jbs').hidden=false},3800)}
+$('jb1').onclick=()=>{$('js').hidden=true;newMatch()};$('jb2').onclick=()=>{$('js').hidden=true;go('home')};
 let target=0,sc,busy,scr;
 $('picks').append(...ICON.map((ic,i)=>{const b=document.createElement('button');b.className='pk';b.innerHTML='<em>'+ic+'</em>'+NAME[i]+' ('+(i+1)+')';b.onclick=()=>play(i);return b}));
 const pk=()=>[...$('picks').children];
 function show(){$('sy').textContent=sc.y;$('st').textContent=sc.t;$('sb').textContent=sc.b;$('goal').textContent=target?'First to '+target:'Ties';
 const last=reads.slice(-10),pct=last.length?Math.round(last.filter(Boolean).length/last.length*100):0;$('mi').style.width=pct+'%';$('mt').textContent='Reading you: '+pct+'%';
-$('nl').innerHTML=notes().map(t=>'<li>'+t+'</li>').join('');$('mem').textContent='He remembers '+H.length+' of your throws.'}
-function newMatch(){sc={y:0,t:0,b:0};busy=false;pk().forEach(b=>b.disabled=false);['hy','hb'].forEach(i=>{$(i).className='hand';$(i).textContent=i=='hy'?'?':'\u2615'});$('res').innerHTML='<b>Go on. Pick one.</b><span>I\u2019ll know before you do.</span>';$('ov').hidden=true;show()}
+$('nl').innerHTML=notes().map(t=>'<li>'+t+'</li>').join('');$('mem').textContent='He remembers all '+H.length+' of your throws. He never forgets.';document.documentElement.style.setProperty('--blood',sc.b?Math.max(.25,Math.min(1,sc.b/(target||8))):0)}
+function newMatch(){sc={y:0,t:0,b:0};busy=false;pk().forEach(b=>b.disabled=false);['hy','hb'].forEach(i=>{$(i).className=i=='hb'?'hand eye':'hand';$(i).textContent=i=='hy'?'?':'👁️'});$('res').innerHTML=H.length>=10?'<b>You came back.</b><span>I kept your seat warm. I remember you.</span>':'<b>Go on. Pick one.</b><span>I’ll know before you do.</span>';$('ov').hidden=true;show()}
 function play(m){if(busy||scr!='game')return;busy=true;pk().forEach(b=>b.disabled=true);
 const d=decide(),bm=d.mv;$('hy').className=$('hb').className='hand shake';$('hy').textContent=$('hb').textContent=ICON[0];$('res').innerHTML='<b>\u2026</b>';
 setTimeout(()=>{const r=m==bm?0:(m==beat(bm)?-1:1),r2=m==bm?0:(m==beat(bm)?1:-1);// r2: +1 you win
@@ -120,20 +183,20 @@ $('hy').textContent=ICON[m];$('hb').textContent=ICON[bm];
 $('hy').className='hand '+(you==1?'win':you==0?'tie':'lose');$('hb').className='hand '+(you==-1?'win':you==0?'tie':'lose');
 learn(m,d.ps);H.push(m);B.push(bm);if(H.length>600){H.shift();B.shift()}reads.push(d.guess==null?false:d.guess==m);
 you==1?(sc.y++,mem.w++):you==-1?(sc.b++,mem.l++):(sc.t++,mem.t++);mem.H=H;mem.B=B;sv('mrps-mem',mem);
-const line=you==-1?rnd(TAUNT.bw):you==1?rnd(TAUNT.bl):rnd(TAUNT.t);
+const line=roundLine(you,m);fx(you);
 $('res').innerHTML='<b>'+(you==1?'You win the round':you==-1?'The Mentalist takes it':'A tie')+'</b><span>'+line+'</span>';
 show();
-if(target&&(sc.y>=target||sc.b>=target))setTimeout(over,900);else{busy=false;pk().forEach(b=>b.disabled=false)}},800)}
+if(target&&(sc.y>=target||sc.b>=target))setTimeout(over2,900);else{busy=false;pk().forEach(b=>b.disabled=false)}},800)}
 function over(){const w=sc.y>sc.b,o=$('ovc');
 o.innerHTML='<h2>'+(w?'You beat the Mentalist':'The Mentalist reads you')+'</h2><p>Final score: '+sc.y+' \u2013 '+sc.b+'.</p><p>'+(w?'Remarkable. He\u2019s taking notes.':'Here is what he saw:<br><i>'+notes()[0]+'</i>')+'</p><button class="btn" id="o1">Play again</button><button class="btn s" id="o2">Menu</button>';
 $('ov').hidden=false;$('o1').onclick=newMatch;$('o2').onclick=()=>go('home')}
-document.addEventListener('keydown',e=>{if(scr!='game'||!$('ov').hidden)return;const k={r:0,'1':0,p:1,'2':1,s:2,'3':2}[e.key.toLowerCase()];if(k!=null)play(k)});
+document.addEventListener('keydown',e=>{if(scr!='game'||!$('ov').hidden||!$('js').hidden)return;const k={r:0,'1':0,p:1,'2':1,s:2,'3':2}[e.key.toLowerCase()];if(k!=null)play(k)});
 const mb=(t,s,c,f)=>{const e=document.createElement('button');e.className='mb '+c;e.innerHTML=t+'<small>'+s+'</small>';e.onclick=f;return e};
-function go(s){scr=s;const mn=$('menu');mn.innerHTML='';mn.hidden=s=='game';$('gm').hidden=s!='game';$('back').hidden=s=='home';$('ov').hidden=true;
-if(s=='home'){const h=document.createElement('p');h.className='mh';h.textContent='Try to outthink him';mn.append(h);
-const sub=document.createElement('p');sub.className='sub';sub.innerHTML='The Mentalist is always on Extreme. He studies every throw you make, and he remembers you next time.<br>Lifetime: '+mem.w+' wins \u00B7 '+mem.l+' losses \u00B7 '+mem.t+' ties';mn.append(sub);
-[[3,'First to 3','Quick read','g'],[10,'First to 10','He gets time to study you','y'],[0,'Endless','Until you give up','a']].forEach(([t,l,d,c])=>mn.append(mb(l,d,c,()=>{target=t;go('game');newMatch()})));
-const w=document.createElement('button');w.className='link';w.textContent='Wipe his memory ('+H.length+' throws)';w.onclick=()=>{if(confirm('Make him forget everything about you?')){H.length=0;B.length=0;mem={H,B,w:0,l:0,t:0};score.fill(0);reads=[];sv('mrps-mem',mem);go('home')}};mn.append(w)}}
+function go(s){scr=s;const mn=$('menu');mn.innerHTML='';mn.hidden=s=='game';$('gm').hidden=s!='game';$('back').hidden=s=='home';$('ov').hidden=true;$('js').hidden=true;s=='game'?startSound():(stopSound(),document.documentElement.style.setProperty('--blood',0));
+if(s=='home'){const h=document.createElement('p');h.className='mh';h.textContent='Sit down.';mn.append(h);
+const sub=document.createElement('p');sub.className='sub';sub.innerHTML='⚠ Horror: jump scares, flashing, loud sound.<br>The Mentalist is always on Extreme. He studies every throw you make. He does not forget.<br>Lifetime: '+mem.w+' wins \u00B7 '+mem.l+' losses \u00B7 '+mem.t+' ties';mn.append(sub);
+[[3,'First to 3','Quick. Almost painless.','g'],[10,'First to 10','He gets to know you','y'],[0,'Endless','Until you give up. He won’t.','a']].forEach(([t,l,d,c])=>mn.append(mb(l,d,c,()=>{target=t;go('game');newMatch()})));
+const w=document.createElement('button');w.className='link';w.textContent='Wipe his memory ('+H.length+' throws)';w.onclick=()=>{if(confirm('Make him forget everything about you?')){H.length=0;B.length=0;mem={H,B,w:0,l:0,t:0};score.fill(0);reads=[];sv('mrps-mem',mem);go('home')}};mn.append(w);const t1=document.createElement('button');t1.className='link';t1.textContent='Sound: '+(soundOn?'On':'Off');t1.onclick=()=>{soundOn=!soundOn;cfg.snd=soundOn;sv('mrps-cfg',cfg);go('home')};const t2=document.createElement('button');t2.className='link';t2.textContent='Jump scares: '+(jsOn?'On':'Off');t2.onclick=()=>{jsOn=!jsOn;cfg.js=jsOn;sv('mrps-cfg',cfg);go('home')};mn.append(t1,t2)}}
 $('back').onclick=()=>go('home');
 warm();go('home');
 </script></body></html>
