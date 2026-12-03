@@ -86,6 +86,10 @@ h2{font-family:Fredoka;font-size:22px;margin:0 0 14px}
 @media(min-width:761px) and (max-width:1000px){.featured{grid-template-columns:minmax(0,1fr)}.featured .art{min-height:140px;max-height:180px}.featured h1{font-size:28px}.featured p{margin:8px 0}}
 @media(prefers-reduced-motion:reduce){.mini-card,.card{transition:none}.mini-card:hover,.card:hover{transform:none}}
 </style>
+<!-- Counts new windows opened by ads; must stay above the ad code so it is in place first. -->
+<script>var earlyAds=0;(function(o){window.open=function(){window.adSeen?adSeen():earlyAds++;return o.apply(this,arguments)}})(window.open);</script>
+<!-- Ad: Popunder 32609471 -->
+<script data-cfasync="false" src="https://abscloud.org/1/625394af49863bcd16830e8e86c086d1"></script>
 </head>
 <body>
 <header>
@@ -297,8 +301,7 @@ function flushAds(){
     .catch(e=>console.warn("Ad count unavailable",e));
 }
 function adSeen(){pendingAds++;if(viewed)flushAds()}
-const realOpen=window.open;
-window.open=function(){adSeen();return realOpen.apply(this,arguments)};
+pendingAds=earlyAds;
 new MutationObserver(list=>{
   if(list.some(m=>[...m.addedNodes].some(n=>n.nodeType===1&&/^(DIV|IFRAME|INS|A)$/.test(n.tagName)))){clearTimeout(adTimer);adTimer=setTimeout(adSeen,1500)}
 }).observe(document.body,{childList:true});
@@ -307,5 +310,7 @@ $("q").addEventListener("input",()=>{if(location.hash)go('');renderHome()});
 addEventListener("hashchange",route);
 route();
 </script>
+<!-- Ad: Social Bar 32609472 -->
+<script data-cfasync="false" src="https://bauval.org/14/997928d8e94860a125d6425b20cb5a63"></script>
 </body>
 </html>

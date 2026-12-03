@@ -35,4 +35,5 @@
 - [x] Thumbnails come only from pictures the user sends; games without one show a blank tile.
 - [x] Vimeo link per game plays on the tile while hovering.
 - [x] Small "Ads shown on this game" count under each game's description.
-- [ ] Add the Popunder and Social Bar ads: waiting on the actual code from the user's ad account.
+- [x] Add the Popunder and Social Bar ads.
+- [ ] Confirm on the live site that ads appear and the ad count goes up: the ad code returns nothing outside the user's own site.
