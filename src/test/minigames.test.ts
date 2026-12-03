@@ -21,7 +21,7 @@ describe("Minigames catalogue", () => {
     expect(games.find(game => game.id === "horror-paper-scissors")?.categories).toContain("Horror");
   });
   it("registers every game for views and likes", () => {
-    const sql = readdirSync("drizzle/migrations").map(f => readFileSync(`drizzle/migrations/${f}`, "utf8")).join("\n");
+    const sql = readdirSync("drizzle/migrations").filter(f => f.endsWith(".sql")).map(f => readFileSync(`drizzle/migrations/${f}`, "utf8")).join("\n");
     for (const game of games) expect(sql).toContain(`('${game.id}')`);
   });
   it("shows like and dislike as a share of all votes", () => {
@@ -31,6 +31,21 @@ describe("Minigames catalogue", () => {
     expect(percent(3, 4)).toBe(75);
     expect(percent(1, 4)).toBe(25);
     expect(percent(0, 0)).toBe(0);
+  });
+  it("turns a Vimeo link into a silent looping hover preview", () => {
+    const src = html.match(/function vimeoSrc[^\n]*/)?.[0];
+    if (!src) throw new Error("vimeoSrc missing");
+    const vimeoSrc = new Function(`${src};return vimeoSrc`)() as (url?: string) => string;
+    expect(vimeoSrc("https://vimeo.com/76979871")).toBe("https://player.vimeo.com/video/76979871?background=1&autoplay=1&muted=1&loop=1");
+    expect(vimeoSrc("https://vimeo.com/76979871/abc123")).toContain("76979871?h=abc123&");
+    expect(vimeoSrc(undefined)).toBe("");
+  });
+  it("shows no thumbnail for a game without one", () => {
+    const src = html.match(/const art=[^\n]*/)?.[0];
+    if (!src) throw new Error("art missing");
+    const art = new Function(`${src};return art`)() as (g: {thumb?: string}) => string;
+    expect(art({})).toBe('<div class="art"></div>');
+    expect(art({thumb: "thumbs/snake.jpg"})).toContain('<img src="thumbs/snake.jpg"');
   });
   it("ships every game as a standalone HTML file", () => {
     for (const game of games) {

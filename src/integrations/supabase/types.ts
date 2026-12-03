@@ -16,15 +16,18 @@ export type Database = {
     Tables: {
       game_stats: {
         Row: {
+          ads: number
           game_id: string
           views: number
         }
         ComputedFields: never
         Insert: {
+          ads?: number
           game_id: string
           views?: number
         }
         Update: {
+          ads?: number
           game_id?: string
           views?: number
         }
@@ -82,6 +85,10 @@ export type Database = {
           my_vote: number
           views: number
         }[]
+      }
+      record_game_ads: {
+        Args: { p_count: number; p_game: string }
+        Returns: number
       }
       record_game_view: {
         Args: { p_game: string; p_voter: string }

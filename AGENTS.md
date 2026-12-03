@@ -34,3 +34,6 @@ use the editor.
 - Preserve uploaded games' code and storage keys when adding them to the catalogue so existing gameplay and saves are unchanged.
 - `.github/workflows/pages.yml` publishes `public/arcade-den` to GitHub Pages on every push to the synced branch; keep that folder self-contained with relative links, because it is served as the site root there.
 - Views and likes live in Lovable Cloud (`game_stats`, `game_votes`), reached only through the `record_game_view` and `cast_game_vote` functions called from `public/arcade-den/index.html`; every new game needs a migration inserting its id into `game_stats`, because unknown ids are not counted.
+
+- Game tiles show only user-supplied pictures: set `thumb` to a file in `public/arcade-den/thumbs/`, and leave it out for a blank tile; never invent artwork, because the user supplies every thumbnail. An optional `video` Vimeo link plays on the tile on hover.
+- The per-game ad count lives in `game_stats.ads`, written only through `record_game_ads` from `index.html`; it is the page's own tally used for paying game authors, so keep the detection in one place.

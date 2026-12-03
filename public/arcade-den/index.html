@@ -38,8 +38,10 @@ h2{font-family:Fredoka;font-size:22px;margin:0 0 14px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:18px}
 .card{background:var(--panel);border-radius:14px;overflow:hidden;cursor:pointer;transition:transform .15s,box-shadow .15s;border:1px solid var(--line)}
 .card:hover{transform:translateY(-4px);box-shadow:0 12px 30px -10px var(--accent)}
-.art{aspect-ratio:16/10;display:grid;place-items:center;font-size:64px;position:relative}
-.art b{position:absolute;bottom:10px;left:12px;font:700 20px Fredoka;text-shadow:0 2px 8px #000}
+.art{aspect-ratio:16/10;position:relative;overflow:hidden;background:var(--panel2)}
+.art img,.art iframe{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border:0;pointer-events:none}
+.adnote{font-size:12px;color:var(--dim);margin:14px 0 0}
+.adnote:empty{display:none}
 .card .info{padding:10px 12px}
 .card .t{font-weight:600}
 .tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
@@ -68,7 +70,7 @@ h2{font-family:Fredoka;font-size:22px;margin:0 0 14px}
 .mini-card{display:block;text-decoration:none;min-width:0;transition:transform .15s}
 .mini-card:hover{transform:translateY(-3px)}
 .mini-card:focus-visible{outline:2px solid var(--accent2);outline-offset:4px}
-.mini-card .art{aspect-ratio:1;border:1px solid var(--line);border-radius:8px;font-size:42px}
+.mini-card .art{aspect-ratio:1;border:1px solid var(--line);border-radius:8px}
 .mini-card .t{font-size:13px;font-weight:600;line-height:1.4;margin-top:8px;overflow-wrap:anywhere}
 #heading:empty{display:none}
 [hidden]{display:none!important}
@@ -108,14 +110,16 @@ h2{font-family:Fredoka;font-size:22px;margin:0 0 14px}
         <button class="btn ghost" onclick="fullscreen()">⛶ Fullscreen</button>
         <button class="btn ghost" onclick="go('')">← All games</button>
       </div>
-      <div class="about"><div class="stats" id="pstats"></div><div id="pabout"></div></div>
+      <div class="about"><div class="stats" id="pstats"></div><div id="pabout"></div><p class="adnote" id="pads"></p></div>
       <h2>More games</h2>
       <div class="grid" id="more"></div>
     </section>
   </main>
 </div>
 <script>
-/* ===== GAME LIST — add new games here ===== */
+/* ===== GAME LIST — add new games here =====
+   Optional per game: thumb:"thumbs/<id>.jpg" (picture on the tile; none = blank tile)
+   and video:"https://vimeo.com/<number>" (plays on the tile while hovering). */
 const GAMES = [
   { id:"dead-lot", title:"Dead Lot", file:"dead-lot.html", icon:"🧟",
     colors:["#3c6b2a","#120f0c"], categories:["Action","Survival","Horror"],
@@ -196,9 +200,20 @@ const ICONS={Minigames:"🕹️",All:"🎮",Action:"💥",Survival:"🔥",Horror
 const cats=["All","Minigames",...new Set(GAMES.flatMap(g=>g.categories).filter(c=>c!=="Minigames"))];
 let cat="All";
 const $=id=>document.getElementById(id);
-const art=g=>`<div class="art" style="background:radial-gradient(circle at 70% 30%,${g.colors[0]},${g.colors[1]})">${g.icon}<b>${g.title}</b></div>`;
-const card=g=>`<div class="card" onclick="go('${g.id}')">${art(g)}<div class="info"><div class="t">${g.title}</div><div class="tags">${g.categories.map(c=>`<span class="tag">${c}</span>`).join("")}</div></div></div>`;
-const miniCard=g=>`<a class="mini-card" href="#/${g.id}" aria-label="Play ${g.title}"><div class="art" style="background:radial-gradient(circle at 70% 30%,${g.colors[0]},${g.colors[1]})" aria-hidden="true">${g.icon}</div><div class="t">${g.title}</div></a>`;
+const art=g=>`<div class="art">${g.thumb?`<img src="${g.thumb}" alt="" loading="lazy">`:""}</div>`;
+const hover=g=>g.video?` onmouseenter="preview(this,'${g.id}')" onmouseleave="unpreview(this)"`:"";
+const card=g=>`<div class="card" onclick="go('${g.id}')"${hover(g)}>${art(g)}<div class="info"><div class="t">${g.title}</div><div class="tags">${g.categories.map(c=>`<span class="tag">${c}</span>`).join("")}</div></div></div>`;
+const miniCard=g=>`<a class="mini-card" href="#/${g.id}" aria-label="Play ${g.title}"${hover(g)}>${art(g)}<div class="t">${g.title}</div></a>`;
+/* Hover previews: a Vimeo link on a game plays silently on its tile. */
+function vimeoSrc(url){const m=/vimeo\.com\/(?:video\/)?(\d+)(?:\/([0-9a-f]+)|\?h=([0-9a-f]+))?/.exec(url||"");return m?"https://player.vimeo.com/video/"+m[1]+"?"+(m[2]||m[3]?"h="+(m[2]||m[3])+"&":"")+"background=1&autoplay=1&muted=1&loop=1":""}
+let pv=null;
+function preview(el,id){
+  const g=GAMES.find(x=>x.id===id),src=vimeoSrc(g&&g.video);
+  if(!src||matchMedia("(prefers-reduced-motion:reduce)").matches)return;
+  clearTimeout(pv);
+  pv=setTimeout(()=>{const a=el.querySelector(".art");if(!a||a.querySelector("iframe"))return;const f=document.createElement("iframe");f.src=src;f.allow="autoplay";f.tabIndex=-1;f.setAttribute("aria-hidden","true");a.appendChild(f)},350);
+}
+function unpreview(el){clearTimeout(pv);const f=el.querySelector(".art iframe");if(f)f.remove()}
 function renderCats(){
   const b=c=>`<button class="${c===cat?'on':''}" onclick="setCat('${c}')">${ICONS[c]||"🎲"} ${c}</button>`;
   $("nav").innerHTML=cats.map(b).join("");$("chips").innerHTML=cats.map(b).join("");
@@ -209,7 +224,7 @@ function renderHome(){
   const q=$("q").value.trim().toLowerCase();
   const list=GAMES.filter(g=>(cat==="All"||g.categories.includes(cat))&&(!q||(g.title+" "+g.description+" "+g.categories.join(" ")).toLowerCase().includes(q)));
   const f=GAMES[0];
-  $("feat").innerHTML=(!q&&cat==="All")?`<div class="featured">${art(f).replace('class="art"','class="art" ')}<div><span class="tag">⭐ Featured</span><h1>${f.title}</h1><p>${f.description}</p><button class="btn" onclick="go('${f.id}')">▶ Play now</button></div></div>`:"";
+  $("feat").innerHTML=(!q&&cat==="All")?`<div class="featured">${art(f)}<div><span class="tag">⭐ Featured</span><h1>${f.title}</h1><p>${f.description}</p><button class="btn" onclick="go('${f.id}')">▶ Play now</button></div></div>`:"";
   $("heading").textContent=q?`Results for “${$("q").value}”`:(cat==="All"?"All games":cat+" games");
   const big=list.filter(g=>!g.categories.includes("Minigames"));
   const minis=list.filter(g=>g.categories.includes("Minigames"));
@@ -229,7 +244,7 @@ function route(){
   $("frame").title=g.title;
   $("frame").parentElement.classList.toggle("miniplayer",g.categories.includes("Minigames"));
   $("ptitle").textContent=g.title;
-  if(viewed!==g.id){viewed=g.id;stats=null;renderStats();callStats("record_game_view",{p_game:g.id})}
+  if(viewed!==g.id){viewed=g.id;stats=null;renderStats();callStats("record_game_view",{p_game:g.id});adCount=null;renderAds();flushAds()}
   $("pabout").innerHTML=`<h3>About ${g.title}</h3><p>${g.description}</p><h3>How to play</h3><p>${g.controls}</p><div class="tags">${g.categories.map(c=>`<span class="tag">${c}</span>`).join("")}</div>`;
   $("more").innerHTML=GAMES.filter(x=>x.id!==g.id).map(card).join("");
   scrollTo(0,0);
@@ -269,6 +284,24 @@ function vote(v){
   document.querySelectorAll("#pstats .vote").forEach(b=>b.disabled=true);
   callStats("cast_game_vote",{p_game:viewed,p_vote:stats.my_vote===v?0:v}).then(renderStats);
 }
+/* ===== Ads shown per game =====
+   An ad counts when the page opens a new window (popunder) or something new is
+   placed on top of the page (social bar). Ads seen on the home page go to the next game opened. */
+let pendingAds=0,adCount=null,adTimer=null;
+function renderAds(){$("pads").textContent=adCount==null?"":"Ads shown on this game: "+adCount.toLocaleString()}
+function flushAds(){
+  const id=viewed,n=pendingAds;if(!id)return;pendingAds=0;
+  fetch(API+"record_game_ads",{method:"POST",headers:{apikey:API_KEY,"Content-Type":"application/json"},body:JSON.stringify({p_game:id,p_count:n})})
+    .then(r=>r.ok?r.json():Promise.reject(r.status))
+    .then(v=>{if(viewed===id&&v!=null){adCount=+v;renderAds()}})
+    .catch(e=>console.warn("Ad count unavailable",e));
+}
+function adSeen(){pendingAds++;if(viewed)flushAds()}
+const realOpen=window.open;
+window.open=function(){adSeen();return realOpen.apply(this,arguments)};
+new MutationObserver(list=>{
+  if(list.some(m=>[...m.addedNodes].some(n=>n.nodeType===1&&/^(DIV|IFRAME|INS|A)$/.test(n.tagName)))){clearTimeout(adTimer);adTimer=setTimeout(adSeen,1500)}
+}).observe(document.body,{childList:true});
 function fullscreen(){const f=$("frame");(f.requestFullscreen||f.webkitRequestFullscreen).call(f)}
 $("q").addEventListener("input",()=>{if(location.hash)go('');renderHome()});
 addEventListener("hashchange",route);

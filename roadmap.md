@@ -29,3 +29,10 @@
 # Views, likes and dislikes
 - [x] Shared views count that goes up each time a game is opened.
 - [x] Like and dislike buttons with percentages under each game.
+
+# Ads, thumbnails, hover videos
+- [x] Fix the failing check left from views and likes.
+- [x] Thumbnails come only from pictures the user sends; games without one show a blank tile.
+- [x] Vimeo link per game plays on the tile while hovering.
+- [x] Small "Ads shown on this game" count under each game's description.
+- [ ] Add the Popunder and Social Bar ads: waiting on the actual code from the user's ad account.
