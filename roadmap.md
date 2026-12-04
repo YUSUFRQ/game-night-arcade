@@ -41,3 +41,8 @@
 # Banner ads
 - [x] Bottom banner: a new one every 10 seconds on the home screen, every 5 minutes inside a game.
 - [x] Home screen fills with the other banners after 30 seconds without a press; any press clears them.
+
+# Dead Lot video, emoji tiles, Ascend, Dots and Boxes, Bandle, Strike Zone update
+- [x] Dead Lot hover video from the user's Vimeo link.
+- [x] Games without a picture show their emoji on a coloured background.
+- [ ] Add Ascend (big game), Dots and Boxes and Bandle (minigames); swap in the Strike Zone update; check they load.

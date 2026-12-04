@@ -70,6 +70,8 @@ h2{font-family:Fredoka;font-size:22px;margin:0 0 14px}
 .mini-card{display:block;text-decoration:none;min-width:0;transition:transform .15s}
 .mini-card:hover{transform:translateY(-3px)}
 .mini-card:focus-visible{outline:2px solid var(--accent2);outline-offset:4px}
+.art .emo{position:absolute;inset:0;display:grid;place-items:center;font-size:64px;line-height:1}
+.mini-card .art .emo{font-size:44px}
 .mini-card .art{aspect-ratio:1;border:1px solid var(--line);border-radius:8px}
 .mini-card .t{font-size:13px;font-weight:600;line-height:1.4;margin-top:8px;overflow-wrap:anywhere}
 #heading:empty{display:none}
@@ -129,10 +131,10 @@ h2{font-family:Fredoka;font-size:22px;margin:0 0 14px}
 <div id="adwall" aria-label="Advertisements"></div>
 <script>
 /* ===== GAME LIST — add new games here =====
-   Optional per game: thumb:"thumbs/<id>.jpg" (picture on the tile; none = blank tile)
+   Optional per game: thumb:"thumbs/<id>.jpg" (picture on the tile; none = the game's emoji on its colours)
    and video:"https://vimeo.com/<number>" (plays on the tile while hovering). */
 const GAMES = [
-  { id:"dead-lot", title:"Dead Lot", file:"dead-lot.html", icon:"🧟", thumb:"thumbs/dead-lot.jpg",
+  { id:"dead-lot", title:"Dead Lot", file:"dead-lot.html", icon:"🧟", thumb:"thumbs/dead-lot.jpg", video:"https://vimeo.com/1247533828/846945248e",
     colors:["#3c6b2a","#120f0c"], categories:["Action","Survival","Horror"],
     description:"One survivor, one long night. Fight off waves of zombies, collect gems, level up and take down the boss before the sun comes up.",
     controls:"Move and fight with the on-screen controls or keyboard. Follow the in-game tips." },
@@ -152,6 +154,10 @@ const GAMES = [
     colors:["#ff5a36","#0b0f14"], categories:["Action","Shooter"],
     description:"Pick your loadout, map and game mode, then deploy. A full first-person shooter with weapons to swap, vehicles, utilities and achievements that are saved on this device.",
     controls:"WASD move · Shift sprint · Space jump · C crouch · Z crawl · X slide · F or Enter fire · R reload · 1/2/3 weapons · E utility · V aim. On touch, use the stick and on-screen buttons, and drag anywhere to look." },
+  { id:"ascend", title:"Ascend", file:"ascend.html", icon:"🧗",
+    colors:["#3aa0c9","#0d1326"], categories:["Action","Platformer"],
+    description:"Climb the Rift before the mist catches you. Five layers, each with its own rules, and a camp at the bottom where you upgrade between climbs.",
+    controls:"A/D or arrows move · W or Space jump · Shift dash (hold a direction) · press into a wall and jump to wall-jump · E use a station · P pause. On touch, use the on-screen buttons." },
   { id:"free-move-chess", title:"Free Move Chess", file:"free-move-chess.html", icon:"♞",
     colors:["#c9a66b","#3b2a18"], categories:["Minigames","Strategy","Board","Puzzle"],
     description:"Chess where you don't follow the rules — but the bot does. Ignore checks, move twice, move the bot's pieces, and see how long it takes the bot to punish you.",
@@ -204,14 +210,22 @@ const GAMES = [
     colors:["#6aaa64","#16251a"], categories:["Minigames","Puzzle"],
     description:"Flip two cards at a time and find every matching pair. Eight levels from Easy to Impossible, and your best time on each is saved on this device.",
     controls:"Tap or click a card to flip it, then another. Matching pairs stay face up; the rest flip back." },
+  { id:"dots-and-boxes", title:"Dots and Boxes", file:"dots-and-boxes.html", icon:"🔲",
+    colors:["#e0a03a","#2a1c0c"], categories:["Minigames","Strategy","Board"],
+    description:"Draw lines between the dots and close boxes to claim them. Play two players on one device or against a bot.",
+    controls:"Tap or click between two dots to draw a line. Complete a box to claim it and go again." },
+  { id:"bandle", title:"Bandle", file:"bandle.html", icon:"🎵",
+    colors:["#d9539b","#1d1030"], categories:["Minigames","Puzzle"],
+    description:"Guess the song as the band joins in, one instrument at a time. Your stats are saved on this device and browser.",
+    controls:"Press Play to listen, pick a song and press Guess, or Skip to hear the next instrument." },
 ];
 /* ========================================== */
 
-const ICONS={Minigames:"🕹️",All:"🎮",Action:"💥",Survival:"🔥",Horror:"👻",Stealth:"🤫",Shooter:"🔫",Strategy:"🧠",Board:"♟️",Puzzle:"🧩"};
+const ICONS={Minigames:"🕹️",All:"🎮",Action:"💥",Survival:"🔥",Horror:"👻",Stealth:"🤫",Platformer:"🧗",Shooter:"🔫",Strategy:"🧠",Board:"♟️",Puzzle:"🧩"};
 const cats=["All","Minigames",...new Set(GAMES.flatMap(g=>g.categories).filter(c=>c!=="Minigames"))];
 let cat="All";
 const $=id=>document.getElementById(id);
-const art=g=>`<div class="art">${g.thumb?`<img src="${g.thumb}" alt="" loading="lazy">`:""}</div>`;
+const art=g=>g.thumb?`<div class="art"><img src="${g.thumb}" alt="" loading="lazy"></div>`:`<div class="art" style="background:linear-gradient(135deg,${g.colors[0]},${g.colors[1]})"><span class="emo" aria-hidden="true">${g.icon}</span></div>`;
 const hover=g=>g.video?` onmouseenter="preview(this,'${g.id}')" onmouseleave="unpreview(this)"`:"";
 const card=g=>`<div class="card" onclick="go('${g.id}')"${hover(g)}>${art(g)}<div class="info"><div class="t">${g.title}</div><div class="tags">${g.categories.map(c=>`<span class="tag">${c}</span>`).join("")}</div></div></div>`;
 const miniCard=g=>`<a class="mini-card" href="#/${g.id}" aria-label="Play ${g.title}"${hover(g)}>${art(g)}<div class="t">${g.title}</div></a>`;

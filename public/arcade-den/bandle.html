@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bandle</title>
+<style>
+:root{--bg:#fff;--fg:#121213;--line:#d3d6da;--fill:#878a8c;--c:#6aaa64;--p:#c9b458;--a:#787c7e;--modal:#fff;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121213;--fg:#fff;--line:#3a3a3c;--fill:#565758;--c:#538d4e;--p:#b59f3b;--a:#3a3a3c;--modal:#1a1a1b;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121213;--fg:#fff;--line:#3a3a3c;--fill:#565758;--c:#538d4e;--p:#b59f3b;--a:#3a3a3c;--modal:#1a1a1b;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--fg);font-family:"Clear Sans","Helvetica Neue",Arial,sans-serif;display:flex;flex-direction:column;align-items:center;-webkit-user-select:none;user-select:none;overflow-y:auto}
+[hidden]{display:none!important}
+header{width:100%;max-width:500px;height:50px;display:flex;align-items:center;justify-content:center;border-bottom:1px solid var(--line);position:relative;flex:none}
+h1{margin:0;font:700 1.9rem/1 Georgia,"Times New Roman",serif}
+#theme,#back,#hs{position:absolute;background:none;border:0;color:var(--fg);width:36px;height:36px;cursor:pointer;border-radius:6px}
+#theme{right:12px;font-size:1.25rem}#back{left:12px;font-size:1.4rem}#hs{right:50px;font-size:1.25rem}
+main{width:100%;max-width:460px;padding:16px;box-sizing:border-box;display:flex;flex-direction:column;gap:16px;align-items:center}
+.menu{display:flex;flex-direction:column;gap:12px;width:100%;max-width:340px;margin-top:40px}
+.mh{margin:0 0 8px;text-align:center;font:700 1.15rem Georgia,"Times New Roman",serif}
+.mb{height:64px;border:0;border-radius:4px;color:#fff;font:700 1.15rem "Helvetica Neue",Arial,sans-serif;text-transform:uppercase;cursor:pointer}
+.mb.g{background:var(--c)}.mb.y{background:var(--p)}.mb.a{background:var(--a)}
+.mb small{display:block;font-size:.65rem;font-weight:400;opacity:.9}
+button:focus-visible,input:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+#gm{display:flex;flex-direction:column;gap:12px;align-items:center;width:100%}
+#lay{display:flex;gap:4px;width:100%}
+#lay span{flex:1;font-size:.6rem;font-weight:700;text-transform:uppercase;text-align:center;padding:7px 0;border:2px solid var(--line);box-sizing:border-box}
+#lay span.on{background:var(--c);color:#fff;border-color:transparent}
+#lay span.nx{border-color:var(--fill)}
+#grid{display:flex;flex-direction:column;gap:5px;width:100%}
+.gr{height:36px;border:2px solid var(--line);display:flex;align-items:center;padding:0 10px;font-size:.9rem;box-sizing:border-box;overflow:hidden;white-space:nowrap}
+.gr.w{background:var(--a);color:#fff;border-color:transparent}.gr.s{border-color:var(--fill);color:var(--fill)}.gr.c{background:var(--c);color:#fff;border-color:transparent;font-weight:700}.gr.cur{border-color:var(--fill)}
+.pl{display:flex;gap:12px;align-items:center;width:100%}
+#prog{flex:1;height:8px;background:var(--line);border-radius:4px;overflow:hidden}#prog i{display:block;height:100%;width:0;background:var(--c)}
+.btn{background:var(--c);color:#fff;border:0;border-radius:4px;font:700 1.05rem "Helvetica Neue",Arial,sans-serif;text-transform:uppercase;padding:0 22px;height:48px;cursor:pointer}
+.btn.a{background:var(--a)}.btn:disabled{opacity:.4;cursor:default}
+#status{min-height:22px;font-weight:700;text-align:center}
+#inp{display:flex;flex-direction:column;gap:8px;width:100%}
+#q{height:44px;border:2px solid var(--line);border-radius:4px;background:var(--bg);color:var(--fg);padding:0 12px;font:1rem "Helvetica Neue",Arial,sans-serif;-webkit-user-select:text;user-select:text;box-sizing:border-box;width:100%}
+#list{border:2px solid var(--line);max-height:172px;overflow-y:auto;border-radius:4px}
+.it{display:block;width:100%;text-align:left;background:none;border:0;color:var(--fg);padding:0 12px;height:40px;font:.95rem "Helvetica Neue",Arial,sans-serif;cursor:pointer;border-bottom:1px solid var(--line)}
+.it.sel{background:var(--c);color:#fff;font-weight:700}
+.none{padding:10px 12px;font-size:.9rem;opacity:.7}
+.two{display:flex;gap:8px}.two .btn{flex:1}
+#end{display:flex;flex-direction:column;gap:8px;width:100%;align-items:center}
+#end .two{width:100%}
+#toasts{position:fixed;top:calc(70px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;z-index:20;pointer-events:none}
+.toast{background:var(--fg);color:var(--bg);padding:12px 16px;border-radius:4px;font-weight:700;font-size:.9rem;text-align:center}
+#ov{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;z-index:10}
+#ov.on{display:flex}
+#md{background:var(--modal);color:var(--fg);border-radius:8px;box-shadow:0 4px 23px rgba(0,0,0,.2);width:min(500px,92vw);max-height:86vh;overflow:auto;padding:22px 22px 26px;box-sizing:border-box;position:relative}
+#md h2{text-align:center;font:700 .95rem "Helvetica Neue",Arial,sans-serif;text-transform:uppercase;letter-spacing:.05em;margin:6px 0 14px}
+#md p{font-size:.9rem;line-height:1.4;margin:8px 0}
+#x{position:absolute;top:10px;right:10px;background:none;border:0;color:var(--fg);font-size:1.25rem;width:36px;height:36px;cursor:pointer}
+.st{display:flex;justify-content:center;gap:6px;text-align:center;margin-bottom:12px}
+.st b{display:block;font-size:2rem;font-weight:400}.st span{font-size:.7rem;display:block;max-width:60px}
+.bar{display:flex;align-items:center;gap:6px;margin:3px 0;font-size:.85rem}
+.bar i{background:var(--a);color:#fff;font-style:normal;text-align:right;padding:1px 6px;min-width:18px;box-sizing:border-box}.bar i.hl{background:var(--c)}
+</style></head>
+<body>
+<header><button id="back" aria-label="Back" hidden>&#8592;</button><h1>Bandle</h1><button id="hs" aria-label="Statistics">&#9638;</button><button id="theme" aria-label="Toggle theme">&#9680;</button></header>
+<main>
+<div class="menu" id="menu"></div>
+<div id="gm" hidden>
+<div id="lay"></div>
+<div id="grid"></div>
+<div class="pl"><button class="btn" id="play" aria-label="Play">&#9654; Play</button><div id="prog"><i></i></div></div>
+<div id="status"></div>
+<div id="inp">
+<input id="q" type="text" placeholder="Search for the song…" autocomplete="off" aria-label="Search songs">
+<div id="list" role="listbox"></div>
+<div class="two"><button class="btn a" id="skip">Skip</button><button class="btn" id="go" disabled>Guess</button></div>
+</div>
+<div id="end" hidden><div class="two"><button class="btn a" id="stb">Stats</button><button class="btn" id="nx"></button></div></div>
+</div>
+</main>
+<div id="toasts"></div>
+<div id="ov"><div id="md"><button id="x" aria-label="Close">&#10005;</button><div id="mc"></div></div></div>
+<script>
+/* ---------- Song data: public-domain melodies, written as code ----------
+ note = Name[#|b]Octave+duration  (s=1/4 e=1/2 q=1 p=1.5 h=2 d=3 w=4 beats), R=rest
+ c    = one chord per bar (A/B = two chords in one bar), m = minor */
+const SONGS=[
+{t:'Ode to Joy',bpm:126,bt:4,k:2,c:'C C C G C C C G/C',m:'E4q E4q F4q G4q G4q F4q E4q D4q C4q C4q D4q E4q E4p D4e D4h E4q E4q F4q G4q G4q F4q E4q D4q C4q C4q D4q E4q D4p C4e C4h'},
+{t:'Twinkle, Twinkle, Little Star',bpm:108,bt:4,k:0,c:'C F/C F/C G/C C/F C/G C/F C/G',m:'C4q C4q G4q G4q A4q A4q G4h F4q F4q E4q E4q D4q D4q C4h G4q G4q F4q F4q E4q E4q D4h G4q G4q F4q F4q E4q E4q D4h'},
+{t:'Jingle Bells',bpm:150,bt:4,k:-2,c:'C C C C F C G G',m:'E4q E4q E4h E4q E4q E4h E4q G4q C4p D4e E4w F4q F4q F4p F4e F4q E4q E4q E4e E4e E4q D4q D4q E4q D4h G4h'},
+{t:'Frère Jacques',bpm:126,bt:4,k:3,c:'C C C G C C C C',m:'C4q D4q E4q C4q C4q D4q E4q C4q E4q F4q G4h E4q F4q G4h G4e A4e G4e F4e E4q C4q G4e A4e G4e F4e E4q C4q C4q G3q C4h C4q G3q C4h'},
+{t:'Amazing Grace',bpm:96,bt:3,k:-5,c:'C C C F C C G C',m:'Rh G3q C4h E4q E4h D4q C4h A3q G3h G3q C4h E4q E4h D4q G4d'},
+{t:'Mary Had a Little Lamb',bpm:120,bt:4,k:5,c:'C C G C C C G C',m:'E4q D4q C4q D4q E4q E4q E4h D4q D4q D4h E4q G4q G4h E4q D4q C4q D4q E4q E4q E4q E4q D4q D4q E4q D4q C4w'},
+{t:'Au clair de la lune',bpm:104,bt:4,k:7,c:'C C/G C/G C C C/G C/G C',m:'C4q C4q C4q D4q E4h D4h C4q E4q D4q D4q C4w C4q C4q C4q D4q E4h D4h C4q E4q D4q D4q C4w'},
+{t:'Für Elise',bpm:132,bt:3,k:0,c:'E Am Am E E Am Am E/Am',m:'E5e D#5e E5e D#5e E5e B4e D5e C5e A4h C4e E4e A4e B4p E4e G#4e B4e C5p E5e D#5e E5e D#5e E5e B4e D5e C5e A4h C4e E4e A4e B4p E4e C5e B4e A4p'},
+{t:'London Bridge Is Falling Down',bpm:120,bt:4,k:-2,c:'C C G C C C G/C C',m:'G4p A4e G4q F4q E4q F4q G4h D4q E4q F4h E4q F4q G4h G4p A4e G4q F4q E4q F4q G4h D4h G4q E4q C4w'},
+{t:'Hot Cross Buns',bpm:116,bt:4,k:4,c:'C C C/G C C C C/G C',m:'E4q D4q C4h E4q D4q C4h C4e C4e C4e C4e D4e D4e D4e D4e E4q D4q C4h E4q D4q C4h E4q D4q C4h C4e C4e C4e C4e D4e D4e D4e D4e E4q D4q C4h'},
+{t:'Old MacDonald Had a Farm',bpm:116,bt:4,k:3,c:'C F/C C/G C C F/C C/G C',m:'C4q C4q C4q G3q A3q A3q G3h E4q E4q D4q D4q C4w C4q C4q C4q G3q A3q A3q G3h E4q E4q D4q D4q C4w'},
+{t:'Lightly Row',bpm:120,bt:4,k:-5,c:'C G C C C G C C',m:'G4q E4q E4h F4q D4q D4h C4q D4q E4q F4q G4q G4q G4h G4q E4q E4h F4q D4q D4h C4q E4q G4q G4q C4w'},
+{t:'Row, Row, Row Your Boat',bpm:120,bt:3,k:2,c:'C C C G C C G C',m:'C4p C4p C4q D4e E4p E4q D4e E4q F4e G4d C5e C5e C5e G4e G4e G4e E4e E4e E4e C4e C4e C4e G4q F4e E4q D4e C4d'},
+{t:'Happy Birthday to You',bpm:100,bt:3,k:0,c:'C C G G G C C C/G F F C/G C',m:'Rh G4e G4e A4q G4q C5q B4d Rh G4e G4e A4q G4q D5q C5d Rh G5e G5e E5q C5q B4q A4d Rh F5e F5e E5q C5q D5q C5d'},
+{t:'Greensleeves',bpm:108,bt:3,k:2,c:'Am Am Am G G Am Am/E E E',m:'Rh A3q C4h D4q E4p F4e E4q D4h B3q G3p A3e B3q C4h A3q A3p G#3e A3q B3h G#3q E3d'},
+{t:'Silent Night',bpm:84,bt:3,k:-2,c:'C C C C G G C C F F C C',m:'G4p A4e G4q E4d G4p A4e G4q E4d D5h D5q B4d C5h C5q G4d A4h A4q C5p B4e A4q G4p A4e G4q E4d'},
+{t:'Minuet in G',bpm:116,bt:3,k:0,c:'G G C G D G D/G D',m:'D5q G4e A4e B4e C5e D5q G4q G4q E5q C5e D5e E5e F#5e G5q G4q G4q C5q D5e C5e B4e A4e B4q C5e B4e A4e G4e F#4q G4e A4e B4e G4e A4d'},
+{t:'Beethoven’s Fifth (Opening)',bpm:104,bt:4,k:0,c:'Cm G Cm G',m:'Re G4e G4e G4e Eb4h Re F4e F4e F4e D4h Re G4e G4e G4e Eb4h Re F4e F4e F4e D4h'},
+{t:'We Wish You a Merry Christmas',bpm:132,bt:3,k:0,c:'G G C D D G C/D Am/D G',m:'Rh D4q G4q G4e A4e G4e F#4e E4q E4q E4q A4q A4e B4e A4e G4e F#4q D4q D4q B4q B4e C5e B4e A4e G4q E4q D4e D4e E4q A4q F#4q G4d'}
+];
+// Extra public-domain titles shown in the search list (never the answer)
+const DECOYS=['Scarborough Fair','Danny Boy','Yankee Doodle','Auld Lang Syne','Camptown Races','Oh! Susanna','When the Saints Go Marching In','Pachelbel’s Canon','The Blue Danube','Eine kleine Nachtmusik','Wedding March','Home on the Range','Swing Low, Sweet Chariot','Deck the Halls','Away in a Manger','Battle Hymn of the Republic','Clementine','Skip to My Lou','The Entertainer','Rondo alla Turca','Dixie','Shenandoah','Joy to the World','Take Me Out to the Ball Game','Turkey in the Straw'];
+const TITLES=[...new Set([...SONGS.map(s=>s.t),...DECOYS])].sort((a,b)=>a.localeCompare(b));
+const LAYERS=['Drums','Bass','Chords','Arp','Lead','Bells'];
+const DUR={s:.25,e:.5,q:1,p:1.5,h:2,d:3,w:4},PC={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
+const pcOf=(n,a)=>PC[n]+(a=='#'?1:a=='b'?-1:0);
+const hz=m=>440*Math.pow(2,(m-69)/12);
+function melody(S){const o=[];let t=0;for(const w of S.m.split(' ')){const m=/^(?:([A-G])([#b]?)(\d)|R)([a-z])$/.exec(w);if(!m)throw new Error('bad token '+w);const d=DUR[m[4]];if(m[1])o.push({t,d,m:12*(+m[3]+1)+pcOf(m[1],m[2])+S.k});t+=d}return{notes:o,len:t}}
+function chordList(S){const o=[];S.c.split(' ').forEach((bar,i)=>{const cs=bar.split('/');cs.forEach((x,j)=>{const m=/^([A-G])([#b]?)(m?)$/.exec(x);if(!m)throw new Error('bad chord '+x);const l=S.bt/cs.length;o.push({t:i*S.bt+j*l,d:l,r:((pcOf(m[1],m[2])+S.k)%12+12)%12,tr:[0,m[3]?3:4,7]})})});return o}
+/* ---------- Synth engine (Web Audio only) ---------- */
+function sched(x,out,S,n,t0){
+const B=60/S.bpm,mel=melody(S),ch=chordList(S),len=mel.len;
+const nb=x.createBuffer(1,x.sampleRate,x.sampleRate),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
+const bus=(v,type,f)=>{const g=x.createGain();g.gain.value=v;if(type){const q=x.createBiquadFilter();q.type=type;q.frequency.value=f;g.connect(q);q.connect(out)}else g.connect(out);return g};
+const env=(g,t,a,dur,pk,sus)=>{g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(pk,t+a);if(sus)g.gain.setValueAtTime(pk*.8,t+dur*.75);g.gain.exponentialRampToValueAtTime(.0001,t+dur)};
+const osc=(type,m,t,dur,pk,dst,a,sus)=>{const o=x.createOscillator(),g=x.createGain();o.type=type;o.frequency.value=hz(m);env(g,t,a,dur,pk,sus);o.connect(g);g.connect(dst);o.start(t);o.stop(t+dur+.05)};
+const noise=(t,dur,type,f,pk,dst)=>{const s=x.createBufferSource(),q=x.createBiquadFilter(),g=x.createGain();s.buffer=nb;q.type=type;q.frequency.value=f;env(g,t,.002,dur,pk,false);s.connect(q);q.connect(g);g.connect(dst);s.start(t,Math.random()*.5);s.stop(t+dur+.05)};
+const kick=(t,dst)=>{const o=x.createOscillator(),g=x.createGain();o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(42,t+.12);env(g,t,.003,.28,.9,false);o.connect(g);g.connect(dst);o.start(t);o.stop(t+.35)};
+if(n>=1){const d=bus(.8);for(let b=0;b<len;b++){const i=b%S.bt,t=t0+b*B;
+if(S.bt==4?i%2==0:i==0)kick(t,d);if(S.bt==4?i%2==1:i==2)noise(t,.16,'bandpass',1800,.6,d);
+noise(t,.05,'highpass',7000,.22,d);noise(t+B/2,.04,'highpass',7000,.12,d)}}
+if(n>=2){const d=bus(.55,'lowpass',700);ch.forEach(c=>{for(let j=0;j<c.d;j++)osc('sawtooth',36+c.r+(j%2?7:0),t0+(c.t+j)*B,B*.95,.5,d,.012,true)})}
+if(n>=3){const d=bus(.16,'lowpass',1400);ch.forEach(c=>c.tr.forEach(i=>osc('square',48+c.r+i,t0+c.t*B,c.d*B*.98,.5,d,.04,true)))}
+if(n>=4){const d=bus(.38);ch.forEach(c=>{for(let k=0;k<c.d*2;k++)osc('triangle',60+c.r+c.tr[[0,1,2,1][k%4]],t0+(c.t+k/2)*B,B*.7,.8,d,.004,true)})}
+if(n>=5){const d=bus(.5,'lowpass',2600);mel.notes.forEach(o=>osc('square',o.m,t0+o.t*B,o.d*B*.96,.55,d,.012,true))}
+if(n>=6){const d=bus(.45);mel.notes.forEach(o=>{osc('sine',o.m+12,t0+o.t*B,Math.max(.4,Math.min(.9,o.d*B)),.8,d,.004,true);osc('sine',o.m+24,t0+o.t*B,.4,.25,d,.004,false)})}
+return len*B+.4}
+/* ---------- App ---------- */
+const ld=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
+const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const $=id=>document.getElementById(id);
+let CF=ld('bd-cfg',{dark:null}),ST=ld('bd-stats',{p:0,w:0,s:0,m:0,d:[0,0,0,0,0,0],lw:-9});
+const DAY=(()=>{const n=new Date();return Math.round((Date.UTC(n.getFullYear(),n.getMonth(),n.getDate())-Date.UTC(2021,5,19))/864e5)})();
+let G=null,scr='home',sel=null,lastRnd=-1;
+function theme(){const r=document.documentElement;if(CF.dark===null)r.removeAttribute('data-theme');else r.setAttribute('data-theme',CF.dark?'dark':'light')}theme();
+$('theme').onclick=()=>{const d=CF.dark===null?matchMedia('(prefers-color-scheme:dark)').matches:CF.dark;CF.dark=!d;sv('bd-cfg',CF);theme()};
+function toast(m,ms=1500){const t=document.createElement('div');t.className='toast';t.textContent=m;$('toasts').prepend(t);setTimeout(()=>t.remove(),ms)}
+/* audio playback */
+let AC=null,cur=null,raf=0;
+function stopAudio(){if(cur){const{out,x}=cur;try{out.gain.setTargetAtTime(0,x.currentTime,.02)}catch(e){}setTimeout(()=>{try{out.disconnect()}catch(e){}},300);cur=null}cancelAnimationFrame(raf);$('play').innerHTML='&#9654; Play';$('prog').firstChild.style.width='0'}
+function playAudio(){if(cur){stopAudio();return}
+try{const AX=window.AudioContext||window.webkitAudioContext;AC=AC||new AX();AC.resume&&AC.resume();
+const S=SONGS[G.i],n=G.st=='play'?G.g.length+1:6,out=AC.createGain();out.gain.value=.7;
+const cp=AC.createDynamicsCompressor();out.connect(cp);cp.connect(AC.destination);
+const t0=AC.currentTime+.08,dur=sched(AC,out,S,n,t0);cur={out,x:AC};
+$('play').innerHTML='&#9632; Stop';
+const tick=()=>{if(!cur)return;const p=(AC.currentTime-t0)/dur;if(p>=1){stopAudio();return}$('prog').firstChild.style.width=Math.max(0,p*100)+'%';raf=requestAnimationFrame(tick)};tick()}
+catch(e){toast('Audio is not available');cur=null}}
+$('play').onclick=playAudio;
+/* game */
+function save(){if(G.mode=='daily')sv('bd-day',{day:DAY,i:G.i,g:G.g,st:G.st})}
+function newGame(mode){stopAudio();sel=null;$('q').value='';
+if(mode=='daily'){const s=ld('bd-day',null);G=s&&s.day==DAY?{mode,i:s.i,g:s.g,st:s.st}:{mode,i:DAY%SONGS.length,g:[],st:'play'}}
+else{let i;do{i=Math.floor(Math.random()*SONGS.length)}while(i==lastRnd&&SONGS.length>1);lastRnd=i;G={mode,i,g:[],st:'play'}}
+render();filter()}
+function render(){const n=G.st=='play'?G.g.length+1:6;
+$('lay').innerHTML='';LAYERS.forEach((l,i)=>{const s=document.createElement('span');s.textContent=l;if(i<n)s.className='on';else if(i==n)s.className='nx';$('lay').appendChild(s)});
+$('grid').innerHTML='';for(let i=0;i<6;i++){const r=document.createElement('div'),g=G.g[i];r.className='gr';
+if(g!==undefined){if(g===null){r.classList.add('s');r.textContent='Skipped'}else if(g==SONGS[G.i].t){r.classList.add('c');r.textContent=g}else{r.classList.add('w');r.textContent='\u2717 '+g}}else if(i==G.g.length&&G.st=='play')r.classList.add('cur');$('grid').appendChild(r)}
+const done=G.st!='play';$('inp').hidden=done;$('end').hidden=!done;
+$('status').textContent=done?(G.st=='won'?['Genius','Magnificent','Impressive','Splendid','Great','Phew'][G.g.length-1]+'! It was '+SONGS[G.i].t:'It was '+SONGS[G.i].t):(G.g.length?'Next layer unlocked: '+LAYERS[G.g.length]:'Listen, then pick the song');
+$('skip').textContent=G.g.length<5?'Skip (+'+LAYERS[G.g.length+1]+')':'Skip';
+if(done){$('nx').textContent=G.mode=='daily'?'Share':'Next song';$('play').innerHTML='&#9654; Play';}}
+function norm(s){return s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[’']/g,'')}
+function filter(){const q=norm($('q').value.trim()),L=$('list');L.innerHTML='';const m=TITLES.filter(t=>norm(t).includes(q));
+if(!m.length){const d=document.createElement('div');d.className='none';d.textContent='No songs found';L.appendChild(d)}
+m.forEach(t=>{const b=document.createElement('button');b.className='it'+(t==sel?' sel':'');b.textContent=t;b.setAttribute('role','option');b.onclick=()=>{sel=t;$('q').value=t;filter()};L.appendChild(b)});
+if(sel&&!m.includes(sel))sel=null;$('go').disabled=!sel}
+$('q').oninput=()=>{const q=norm($('q').value.trim());if(sel&&norm(sel)!=q)sel=null;filter()};
+$('q').onkeydown=e=>{if(e.key=='Enter'){if(!sel){const m=TITLES.filter(t=>norm(t).includes(norm($('q').value.trim())));if(m.length==1)sel=m[0]}if(sel)guess(sel);else toast('Pick a song from the list')}};
+$('go').onclick=()=>{if(sel)guess(sel)};
+$('skip').onclick=()=>guess(null);
+function guess(t){if(!G||G.st!='play')return;stopAudio();G.g.push(t);
+if(t&&t==SONGS[G.i].t)G.st='won';else if(G.g.length>=6)G.st='lost';
+sel=null;$('q').value='';save();render();filter();if(G.st!='play')finish()}
+function finish(){if(G.mode=='daily'){ST.p++;if(G.st=='won'){ST.w++;ST.d[G.g.length-1]++;ST.s=ST.lw==DAY-1?ST.s+1:1;ST.lw=DAY;ST.m=Math.max(ST.m,ST.s)}else ST.s=0;sv('bd-stats',ST)}
+setTimeout(()=>{if(scr=='game'&&G.st!='play'&&!$('ov').classList.contains('on'))showStats()},900)}
+$('nx').onclick=()=>{if(G.mode=='daily')share();else newGame('random')};
+$('stb').onclick=showStats;
+function share(){const t='Bandle #'+DAY+' '+(G.st=='won'?G.g.length:'X')+'/6\n'+G.g.map(g=>g===null?'\u2B1C':g==SONGS[G.i].t?'\uD83D\uDFE9':'\uD83D\uDFE5').join('');
+if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(()=>toast('Copied results to clipboard'),()=>toast('Could not copy results'));else toast('Could not copy results')}
+/* stats modal */
+function showStats(){const mx=Math.max(1,...ST.d),cs=ST.lw>=DAY-1?ST.s:0;
+let h='<h2>Statistics</h2><div class="st"><div><b>'+ST.p+'</b><span>Played</span></div><div><b>'+(ST.p?Math.round(ST.w/ST.p*100):0)+'</b><span>Win %</span></div><div><b>'+cs+'</b><span>Current Streak</span></div><div><b>'+ST.m+'</b><span>Max Streak</span></div></div><h2>Guess Distribution</h2>';
+ST.d.forEach((v,i)=>{h+='<div class="bar"><span>'+(i+1)+'</span><i'+(G&&G.mode=='daily'&&G.st=='won'&&G.g.length==i+1?' class="hl"':'')+' style="width:'+Math.max(8,v/mx*100)+'%">'+v+'</i></div>'});
+h+='<p style="opacity:.7;text-align:center;font-size:.75rem">Stats count the daily song only.</p>';
+$('mc').innerHTML=h;$('ov').classList.add('on')}
+const closeM=()=>$('ov').classList.remove('on');
+$('x').onclick=closeM;$('ov').onclick=e=>{if(e.target==$('ov'))closeM()};
+$('hs').onclick=showStats;
+document.addEventListener('keydown',e=>{if(e.key=='Escape')closeM()});
+/* menu / nav */
+const mb=(t,c,f,sub)=>{const e=document.createElement('button');e.className='mb '+c;e.textContent=t;if(sub){const s=document.createElement('small');s.textContent=sub;e.appendChild(s)}e.onclick=f;return e};
+const mh=t=>{const e=document.createElement('p');e.className='mh';e.textContent=t;return e};
+function go(s){scr=s;stopAudio();const m=$('menu');m.innerHTML='';m.hidden=s=='game';$('gm').hidden=s!='game';$('back').hidden=s=='home';
+if(s=='home'){const d=ld('bd-day',null),dn=d&&d.day==DAY&&d.st!='play';
+m.append(mh('Name that tune, one layer at a time'),mb('Daily Song','g',()=>{go('game');newGame('daily')},dn?'Played today':'6 guesses'),mb('Random Song','y',()=>{go('game');newGame('random')},'Practice, unlimited'),mb('Statistics','a',showStats))}}
+$('back').onclick=()=>go('home');
+go('home');
+</script></body></html>
