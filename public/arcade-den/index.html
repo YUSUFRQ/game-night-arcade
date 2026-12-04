@@ -84,12 +84,17 @@ h2{font-family:Fredoka;font-size:22px;margin:0 0 14px}
 .vote:disabled{opacity:.6;cursor:default}
 @media(max-width:760px){.mini-grid{grid-template-columns:repeat(auto-fill,minmax(88px,104px));gap:14px}header{gap:10px;padding:12px}.search input{font-size:13px}}
 @media(min-width:761px) and (max-width:1000px){.featured{grid-template-columns:minmax(0,1fr)}.featured .art{min-height:140px;max-height:180px}.featured h1{font-size:28px}.featured p{margin:8px 0}}
+#adbar{position:fixed;left:0;right:0;bottom:0;z-index:20;display:none;justify-content:center;pointer-events:none}
+#adbar.on{display:flex}
+#adbar iframe{border:0;pointer-events:auto;max-width:100%}
+#adwall{position:fixed;inset:0;z-index:30;display:none;flex-wrap:wrap;gap:6px;justify-content:center;align-content:flex-start;overflow:hidden;background:rgba(13,11,26,.97)}
+#adwall.on{display:flex}
+#adwall iframe{border:0;flex:none}
+#adwall::after{content:"";position:absolute;inset:0}
 @media(prefers-reduced-motion:reduce){.mini-card,.card{transition:none}.mini-card:hover,.card:hover{transform:none}}
 </style>
 <!-- Counts new windows opened by ads; must stay above the ad code so it is in place first. -->
 <script>var earlyAds=0;(function(o){window.open=function(){window.adSeen?adSeen():earlyAds++;return o.apply(this,arguments)}})(window.open);</script>
-<!-- Ad: Popunder 32609471 -->
-<script data-cfasync="false" src="https://abscloud.org/1/625394af49863bcd16830e8e86c086d1"></script>
 </head>
 <body>
 <header>
@@ -120,6 +125,8 @@ h2{font-family:Fredoka;font-size:22px;margin:0 0 14px}
     </section>
   </main>
 </div>
+<div id="adbar" aria-label="Advertisement"></div>
+<div id="adwall" aria-label="Advertisements"></div>
 <script>
 /* ===== GAME LIST — add new games here =====
    Optional per game: thumb:"thumbs/<id>.jpg" (picture on the tile; none = blank tile)
@@ -242,7 +249,7 @@ function go(id){location.hash=id?"#/"+id:"";if(!id)history.replaceState(null,"",
 function route(){
   const id=location.hash.replace("#/","");const g=GAMES.find(x=>x.id===id);
   $("home").style.display=g?"none":"";$("player").style.display=g?"block":"none";
-  if(!g){viewed=null;$("frame").src="about:blank";renderHome();document.title="Arcade Den – Free Games";return}
+  if(!g){viewed=null;$("frame").src="about:blank";renderHome();document.title="Arcade Den – Free Games";scheduleAds();return}
   document.title=g.title+" – Arcade Den";
   if(!$("frame").src.endsWith(g.file))$("frame").src=g.file;
   $("frame").title=g.title;
@@ -251,7 +258,7 @@ function route(){
   if(viewed!==g.id){viewed=g.id;stats=null;renderStats();callStats("record_game_view",{p_game:g.id});adCount=null;renderAds();flushAds()}
   $("pabout").innerHTML=`<h3>About ${g.title}</h3><p>${g.description}</p><h3>How to play</h3><p>${g.controls}</p><div class="tags">${g.categories.map(c=>`<span class="tag">${c}</span>`).join("")}</div>`;
   $("more").innerHTML=GAMES.filter(x=>x.id!==g.id).map(card).join("");
-  scrollTo(0,0);
+  scrollTo(0,0);scheduleAds();
 }
 /* ===== Shared views and likes (Lovable Cloud) ===== */
 const API="https://c--48b60133-a680-4ffb-ae8f-58be63615e75-prod.lovable.cloud/rest/v1/rpc/";
@@ -289,8 +296,9 @@ function vote(v){
   callStats("cast_game_vote",{p_game:viewed,p_vote:stats.my_vote===v?0:v}).then(renderStats);
 }
 /* ===== Ads shown per game =====
-   An ad counts when the page opens a new window (popunder) or something new is
-   placed on top of the page (social bar). Ads seen on the home page go to the next game opened. */
+   An ad counts when the bottom banner fills while a game is open, when something new is
+   placed on top of the page (social bar) or when the page opens a new window.
+   Social bar ads seen on the home page go to the next game opened; the idle wall is never counted. */
 let pendingAds=0,adCount=null,adTimer=null;
 function renderAds(){$("pads").textContent=adCount==null?"":"Ads shown on this game: "+adCount.toLocaleString()}
 function flushAds(){
@@ -305,6 +313,37 @@ pendingAds=earlyAds;
 new MutationObserver(list=>{
   if(list.some(m=>[...m.addedNodes].some(n=>n.nodeType===1&&/^(DIV|IFRAME|INS|A)$/.test(n.tagName)))){clearTimeout(adTimer);adTimer=setTimeout(adSeen,1500)}
 }).observe(document.body,{childList:true});
+/* ===== Banner ads =====
+   Each banner loads in its own ad.html frame. Times are in seconds. */
+const AD_TIMING={homeEvery:10,gameEvery:300,gameStay:20,idleWall:30};
+const AD_BAR={k:"2f208a4021d5593cfe6efa81946d3184",w:320,h:50};
+const AD_WALL=[
+  {k:"d12834ef0612198a5c510b7fecdfdb5d",w:468,h:60},
+  {k:"46838e76f94cd1c8f311fb35af3654e6",w:300,h:250},
+  {k:"7f1d2b792f12ece14afd862ec54ccde9",w:728,h:90},
+  {k:"4af3eb6bc4c4a2bcf2c9fa3cebea408b",w:160,h:300},
+  {k:"551f5d8e5b60623736e3e43daff763e7",w:160,h:600},
+];
+let adN=0,barTimer=null,barHide=null,idleTimer=null;
+function adFrame(a){const f=document.createElement("iframe");f.src=`ad.html?k=${a.k}&w=${a.w}&h=${a.h}&n=${++adN}`;f.width=a.w;f.height=a.h;f.scrolling="no";f.title="Advertisement";return f}
+function showBar(){$("adbar").replaceChildren(adFrame(AD_BAR));$("adbar").classList.add("on")}
+function hideBar(){$("adbar").replaceChildren();$("adbar").classList.remove("on")}
+function showWall(){
+  if(viewed||document.hidden){resetIdle();return}
+  const fit=AD_WALL.filter(a=>a.w<=innerWidth&&a.h<=innerHeight),frames=[];
+  for(let i=0,area=0;fit.length&&area<innerWidth*innerHeight&&i<24;i++){const a=fit[i%fit.length];area+=a.w*a.h;frames.push(adFrame(a))}
+  $("adwall").replaceChildren(...frames);$("adwall").classList.add("on");
+}
+function hideWall(){if($("adwall").classList.contains("on")){$("adwall").replaceChildren();$("adwall").classList.remove("on")}}
+function resetIdle(){clearTimeout(idleTimer);if(!viewed)idleTimer=setTimeout(showWall,AD_TIMING.idleWall*1000)}
+function scheduleAds(){
+  clearInterval(barTimer);clearTimeout(barHide);hideBar();hideWall();
+  if(viewed)barTimer=setInterval(()=>{showBar();barHide=setTimeout(hideBar,AD_TIMING.gameStay*1000)},AD_TIMING.gameEvery*1000);
+  else barTimer=setInterval(showBar,AD_TIMING.homeEvery*1000);
+  resetIdle();
+}
+["pointerdown","keydown","touchstart","wheel"].forEach(t=>addEventListener(t,()=>{hideWall();resetIdle()},{capture:true,passive:true}));
+addEventListener("message",e=>{if(e.origin===location.origin&&e.data&&e.data.arcadeAd===AD_BAR.k&&viewed)adSeen()});
 function fullscreen(){const f=$("frame");(f.requestFullscreen||f.webkitRequestFullscreen).call(f)}
 $("q").addEventListener("input",()=>{if(location.hash)go('');renderHome()});
 addEventListener("hashchange",route);

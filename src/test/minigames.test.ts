@@ -52,4 +52,15 @@ describe("Minigames catalogue", () => {
       expect(readFileSync(`public/arcade-den/${game.file}`, "utf8").toLowerCase()).toContain("<!doctype html>");
     }
   });
+  it("shows the bottom banner every 10 seconds at home, every 5 minutes in a game, and the ad wall after 30 idle seconds", () => {
+    const src = html.match(/const AD_TIMING=(\{[^}]*\})/)?.[1];
+    if (!src) throw new Error("AD_TIMING missing");
+    const timing = new Function(`return (${src})`)() as Record<string, number>;
+    expect(timing["homeEvery"]).toBe(10);
+    expect(timing["gameEvery"]).toBe(300);
+    expect(timing["idleWall"]).toBe(30);
+  });
+  it("has no popunder ad", () => {
+    expect(html).not.toContain("abscloud.org");
+  });
 });

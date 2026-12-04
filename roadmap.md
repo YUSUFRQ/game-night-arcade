@@ -35,5 +35,9 @@
 - [x] Thumbnails come only from pictures the user sends; games without one show a blank tile.
 - [x] Vimeo link per game plays on the tile while hovering.
 - [x] Small "Ads shown on this game" count under each game's description.
-- [x] Add the Popunder and Social Bar ads.
+- [x] Add the Social Bar ad; Popunder removed at the user's request.
 - [ ] Confirm on the live site that ads appear and the ad count goes up: the ad code returns nothing outside the user's own site.
+
+# Banner ads
+- [x] Bottom banner: a new one every 10 seconds on the home screen, every 5 minutes inside a game.
+- [x] Home screen fills with the other banners after 30 seconds without a press; any press clears them.

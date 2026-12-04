@@ -37,3 +37,4 @@ use the editor.
 
 - Game tiles show only user-supplied pictures: set `thumb` to a file in `public/arcade-den/thumbs/`, and leave it out for a blank tile; never invent artwork, because the user supplies every thumbnail. An optional `video` Vimeo link plays on the tile on hover.
 - The per-game ad count lives in `game_stats.ads`, written only through `record_game_ads` from `index.html`; it is the page's own tally used for paying game authors, so keep the detection in one place.
+- Banner ads load one per frame through `public/arcade-den/ad.html` (key and size in the URL), with keys and timings in `AD_BAR`, `AD_WALL` and `AD_TIMING` in `index.html`; the ad code shares one global setting, so two banners cannot run in the same page.
