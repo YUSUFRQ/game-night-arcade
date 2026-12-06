@@ -40,11 +40,13 @@ describe("Minigames catalogue", () => {
     expect(vimeoSrc("https://vimeo.com/76979871/abc123")).toContain("76979871?h=abc123&");
     expect(vimeoSrc(undefined)).toBe("");
   });
-  it("shows no thumbnail for a game without one", () => {
+  it("shows the game's emoji on its colours when it has no picture", () => {
     const src = html.match(/const art=[^\n]*/)?.[0];
     if (!src) throw new Error("art missing");
-    const art = new Function(`${src};return art`)() as (g: {thumb?: string}) => string;
-    expect(art({})).toBe('<div class="art"></div>');
+    const art = new Function(`${src};return art`)() as (g: {thumb?: string; icon?: string; colors?: string[]}) => string;
+    const tile = art({icon: "🐍", colors: ["#111111", "#222222"]});
+    expect(tile).toContain("🐍");
+    expect(tile).toContain("linear-gradient(135deg,#111111,#222222)");
     expect(art({thumb: "thumbs/snake.jpg"})).toContain('<img src="thumbs/snake.jpg"');
   });
   it("ships every game as a standalone HTML file", () => {
@@ -52,13 +54,21 @@ describe("Minigames catalogue", () => {
       expect(readFileSync(`public/arcade-den/${game.file}`, "utf8").toLowerCase()).toContain("<!doctype html>");
     }
   });
-  it("shows the bottom banner every 10 seconds at home, every 5 minutes in a game, and the ad wall after 30 idle seconds", () => {
+  it("shows the full-screen ad again after every 10 minutes in a game", () => {
     const src = html.match(/const AD_TIMING=(\{[^}]*\})/)?.[1];
     if (!src) throw new Error("AD_TIMING missing");
     const timing = new Function(`return (${src})`)() as Record<string, number>;
-    expect(timing["homeEvery"]).toBe(10);
-    expect(timing["gameEvery"]).toBe(300);
-    expect(timing["idleWall"]).toBe(30);
+    expect(timing["gameEvery"]).toBe(600);
+  });
+  it("shows the full-screen ad when the page loads and when a game is opened", () => {
+    expect(html).toContain("if(!viewed)showGate();");
+    expect(html).toMatch(/record_game_view[^\n]*showGate\(\)/);
+  });
+  it("never requires pressing the ad to keep playing", () => {
+    expect(html).toContain('$("adgo").onclick=hideGate;');
+  });
+  it("has no social bar ad", () => {
+    expect(html).not.toContain("bauval.org/14/");
   });
   it("has no popunder ad", () => {
     expect(html).not.toContain("abscloud.org");

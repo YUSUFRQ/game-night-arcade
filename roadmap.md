@@ -45,4 +45,8 @@
 # Dead Lot video, emoji tiles, Ascend, Dots and Boxes, Bandle, Strike Zone update
 - [x] Dead Lot hover video from the user's Vimeo link.
 - [x] Games without a picture show their emoji on a coloured background.
-- [ ] Add Ascend (big game), Dots and Boxes and Bandle (minigames); swap in the Strike Zone update; check they load.
+- [x] Add Ascend (big game), Dots and Boxes and Bandle (minigames); swap in the Strike Zone update; check they load.
+
+# Full-screen ad
+- [x] Remove the social bar, bottom banner and idle ad wall.
+- [x] Full-screen ad over a blurred page on page load, on opening a game and every 10 minutes in a game, closed with a timed Continue button.
