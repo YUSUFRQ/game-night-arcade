@@ -50,3 +50,5 @@
 # Full-screen ad
 - [x] Remove the social bar, bottom banner and idle ad wall.
 - [x] Full-screen ad over a blurred page on page load, on opening a game and every 10 minutes in a game, closed with a timed Continue button.
+- [x] 30 second ad wait with a fresh ad every 10 seconds; no ads for Arcade Den MAX.
+- [ ] Arcade Den MAX payment: waits on the user asking for it.

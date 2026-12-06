@@ -64,8 +64,15 @@ describe("Minigames catalogue", () => {
     expect(html).toContain("if(!viewed)showGate();");
     expect(html).toMatch(/record_game_view[^\n]*showGate\(\)/);
   });
-  it("never requires pressing the ad to keep playing", () => {
-    expect(html).toContain('$("adgo").onclick=hideGate;');
+  it("keeps the ad up for 30 seconds, then removes it without a press", () => {
+    const src = html.match(/const AD_TIMING=(\{[^}]*\})/)?.[1];
+    if (!src) throw new Error("AD_TIMING missing");
+    const timing = new Function(`return (${src})`)() as Record<string, number>;
+    expect(timing["wait"]).toBe(30);
+    expect(html).toContain("if(--left<=0)return hideGate();");
+  });
+  it("shows no ads to Arcade Den MAX members", () => {
+    expect(html).toMatch(/function showGate\(\)\{\s*if\(hasMax\(\)\)return;/);
   });
   it("has no social bar ad", () => {
     expect(html).not.toContain("bauval.org/14/");

@@ -90,8 +90,7 @@ h2{font-family:Fredoka;font-size:22px;margin:0 0 14px}
 #adgate.on{display:flex}
 #adgate p{margin:0;font-weight:700;font-size:18px;color:#fff}
 #adgate iframe{border:0;max-width:100%;background:rgba(255,255,255,.06);border-radius:8px}
-#adgate button{min-width:200px;height:48px;padding:0 24px;border:0;border-radius:999px;font:700 16px inherit;color:#fff;background:var(--accent,#7c5cff);cursor:pointer}
-#adgate button:disabled{opacity:.55;cursor:default}
+#adgo{font-size:14px;color:var(--dim)}
 @media(prefers-reduced-motion:reduce){.mini-card,.card{transition:none}.mini-card:hover,.card:hover{transform:none}}
 </style>
 </head>
@@ -127,7 +126,7 @@ h2{font-family:Fredoka;font-size:22px;margin:0 0 14px}
 <div id="adgate" role="dialog" aria-modal="true" aria-label="Advertisement">
   <p>A quick ad keeps these games free</p>
   <div id="adslot"></div>
-  <button id="adgo" type="button" disabled></button>
+  <span id="adgo" role="timer"></span>
 </div>
 <script>
 /* ===== GAME LIST — add new games here =====
@@ -322,22 +321,26 @@ function flushAds(){
 }
 function adSeen(){pendingAds++;if(viewed)flushAds()}
 /* ===== Full-screen ad =====
-   One banner, loaded in its own ad.html frame, covers and blurs the page when the page loads,
+   A banner, loaded in its own ad.html frame, covers and blurs the page when the page loads,
    when a game is opened and after every gameEvery seconds inside a game. Times are in seconds.
-   The Continue button unlocks after "wait" seconds; clicking the ad is never required. */
-const AD_TIMING={gameEvery:600,wait:5};
+   It stays for "wait" seconds, swapping in a fresh ad every "adEvery" seconds, then goes away
+   by itself; clicking the ad is never required. Arcade Den MAX members see no ads at all. */
+const AD_TIMING={gameEvery:600,wait:30,adEvery:10};
 const AD_GATE={k:"46838e76f94cd1c8f311fb35af3654e6",w:300,h:250};
+/* Arcade Den MAX: the one place that decides who is a member. Payment is not built yet,
+   so nobody is; the "arcade-max" switch on this device exists only for trying it out. */
+function hasMax(){try{return localStorage.getItem("arcade-max")==="1"}catch(e){return false}}
 let adN=0,gateTimer=null,gateTick=null;
+function gateAd(){const f=document.createElement("iframe");f.src=`ad.html?k=${AD_GATE.k}&w=${AD_GATE.w}&h=${AD_GATE.h}&n=${++adN}`;f.width=AD_GATE.w;f.height=AD_GATE.h;f.scrolling="no";f.title="Advertisement";$("adslot").replaceChildren(f)}
 function showGate(){
+  if(hasMax())return;
   if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen();
-  const f=document.createElement("iframe");f.src=`ad.html?k=${AD_GATE.k}&w=${AD_GATE.w}&h=${AD_GATE.h}&n=${++adN}`;f.width=AD_GATE.w;f.height=AD_GATE.h;f.scrolling="no";f.title="Advertisement";
-  $("adslot").replaceChildren(f);$("adgate").classList.add("on");
-  let left=AD_TIMING.wait;const b=$("adgo");b.disabled=true;b.textContent="Continue in "+left;
+  gateAd();$("adgate").classList.add("on");
+  let left=AD_TIMING.wait;const b=$("adgo");b.textContent="Ad ends in "+left;
   clearInterval(gateTick);
-  gateTick=setInterval(()=>{if(--left>0)b.textContent="Continue in "+left;else{clearInterval(gateTick);b.disabled=false;b.textContent="Continue";b.focus()}},1000);
+  gateTick=setInterval(()=>{if(--left<=0)return hideGate();b.textContent="Ad ends in "+left;if((AD_TIMING.wait-left)%AD_TIMING.adEvery===0)gateAd()},1000);
 }
 function hideGate(){clearInterval(gateTick);$("adslot").replaceChildren();$("adgate").classList.remove("on")}
-$("adgo").onclick=hideGate;
 function scheduleAds(){
   clearInterval(gateTimer);
   if(viewed)gateTimer=setInterval(showGate,AD_TIMING.gameEvery*1000);
