@@ -14,6 +14,25 @@ export type Database = {
   }
   public: {
     Tables: {
+      game_saves: {
+        Row: {
+          data: NonNullable<Json>
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          data?: NonNullable<Json>
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          data?: NonNullable<Json>
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       game_stats: {
         Row: {
           ads: number
@@ -63,6 +82,25 @@ export type Database = {
           },
         ]
       }
+      max_members: {
+        Row: {
+          created_at: string
+          email: string
+          source: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          email: string
+          source?: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          source?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -84,6 +122,13 @@ export type Database = {
           likes: number
           my_vote: number
           views: number
+        }[]
+      }
+      my_account: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          email: string
+          max: boolean
         }[]
       }
       record_game_ads: {
