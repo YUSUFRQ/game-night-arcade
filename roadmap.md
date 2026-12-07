@@ -56,4 +56,5 @@
 - [ ] Sign in with Google on the games page and on the ad.
 - [ ] 15 second ad wait for signed-in players; no ads for MAX members (real check, test switch removed).
 - [ ] Saved game progress follows the account.
-- [ ] Buy MAX once with Stripe (user's own account), verified purchase, restore purchases: waits on the price and the Stripe key.
+- [ ] Earn MAX for 1 month by watching 30 ads, pressing Watch next ad between each.
+- [ ] Paid MAX with Stripe ($1 one month, $3 forever): paused by the user, who will not give Stripe an address.

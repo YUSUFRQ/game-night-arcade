@@ -1,6 +1,8 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
+import { safeReturnUrl } from "@/lib/auth-return";
+
 const html = readFileSync("public/arcade-den/index.html", "utf8");
 const match = html.match(/const GAMES = (\[[\s\S]*?\n\]);/);
 if (!match?.[1]) throw new Error("Game catalogue missing");
@@ -79,5 +81,32 @@ describe("Minigames catalogue", () => {
   });
   it("has no popunder ad", () => {
     expect(html).not.toContain("abscloud.org");
+  });
+  it("makes signed-in players wait 15 seconds on the ad instead of 30", () => {
+    const src = html.match(/const AD_TIMING=(\{[^}]*\})/)?.[1];
+    if (!src) throw new Error("AD_TIMING missing");
+    const timing = new Function(`return (${src})`)() as Record<string, number>;
+    expect(timing["signedInWait"]).toBe(15);
+    expect(html).toContain("const wait=account?AD_TIMING.signedInWait:AD_TIMING.wait;");
+  });
+  it("decides MAX from the signed-in account, not from a switch on the device", () => {
+    expect(html).toContain("function hasMax(){return !!(account&&account.max)}");
+    expect(html).not.toContain("arcade-max");
+  });
+  it("gives a month of MAX, never a permanent one, for 30 ads with a press before each", () => {
+    const src = html.match(/const MAX_ADS=(\{[^}]*\})/)?.[1];
+    if (!src) throw new Error("MAX_ADS missing");
+    expect((new Function(`return (${src})`)() as Record<string, number>)["needed"]).toBe(30);
+    const sql = readFileSync("drizzle/migrations/0004_max_earned_by_ads.sql", "utf8");
+    expect(sql).toContain("v_needed constant integer := 30");
+    expect(sql).toContain("now() + interval '30 days'");
+    expect(html).toContain('id="adnext" onclick="earnAd()">Watch next ad<');
+  });
+  it("only sends a signed-in player back to Arcade Den", () => {
+    const origin = "https://playmates-arcade-library.lovable.app";
+    expect(safeReturnUrl("https://yusufrq.github.io/game-night-arcade/index.html#/snake", origin)).toBe("https://yusufrq.github.io/game-night-arcade/index.html");
+    expect(safeReturnUrl("https://evil.example/", origin)).toBe(`${origin}/`);
+    expect(safeReturnUrl("https://yusufrq.github.io/other-site/", origin)).toBe(`${origin}/`);
+    expect(safeReturnUrl(null, origin)).toBe(`${origin}/`);
   });
 });

@@ -82,21 +82,43 @@ export type Database = {
           },
         ]
       }
+      max_ad_progress: {
+        Row: {
+          last_at: string
+          user_id: string
+          watched: number
+        }
+        ComputedFields: never
+        Insert: {
+          last_at?: string
+          user_id: string
+          watched?: number
+        }
+        Update: {
+          last_at?: string
+          user_id?: string
+          watched?: number
+        }
+        Relationships: []
+      }
       max_members: {
         Row: {
           created_at: string
           email: string
+          expires_at: string | null
           source: string
         }
         ComputedFields: never
         Insert: {
           created_at?: string
           email: string
+          expires_at?: string | null
           source?: string
         }
         Update: {
           created_at?: string
           email?: string
+          expires_at?: string | null
           source?: string
         }
         Relationships: []
@@ -122,6 +144,15 @@ export type Database = {
           likes: number
           my_vote: number
           views: number
+        }[]
+      }
+      max_ad_progress: {
+        Args: { p_watched: boolean }
+        Returns: {
+          expires_at: string
+          forever: boolean
+          needed: number
+          watched: number
         }[]
       }
       my_account: {

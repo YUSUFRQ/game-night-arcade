@@ -91,6 +91,19 @@ h2{font-family:Fredoka;font-size:22px;margin:0 0 14px}
 #adgate p{margin:0;font-weight:700;font-size:18px;color:#fff}
 #adgate iframe{border:0;max-width:100%;background:rgba(255,255,255,.06);border-radius:8px}
 #adgo{font-size:14px;color:var(--dim)}
+.gbtn{display:inline-flex;align-items:center;gap:10px;height:40px;padding:0 12px;border:1px solid #747775;border-radius:999px;background:#fff;color:#1f1f1f;font:500 14px/20px Inter,system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+.gbtn svg{width:18px;height:18px;flex:none}
+#acct{margin-left:auto;position:relative;flex:none}
+#acct:empty{display:none}
+.me{height:40px;max-width:190px;padding:0 14px;border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--text);font:600 14px Inter;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#acctpanel{position:absolute;right:0;top:48px;z-index:6;width:min(300px,calc(100vw - 24px));padding:16px;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 20px 40px -10px #000}
+#acctpanel p{margin:0 0 10px;font-size:14px;line-height:1.5;color:var(--dim);overflow-wrap:anywhere}
+#acctpanel p b{color:var(--text)}
+#acctpanel .btn{width:100%;justify-content:center;margin-top:8px;padding:10px 14px;font-size:14px}
+#adcorner{position:absolute;top:12px;right:12px;display:flex;flex-direction:column;align-items:flex-end;gap:6px;font-size:12px;color:#fff}
+#adcorner .btn{font-size:13px;padding:9px 14px}
+#adbtns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+@media(max-width:760px){header .gbtn span{display:none}.me{max-width:110px}}
 @media(prefers-reduced-motion:reduce){.mini-card,.card{transition:none}.mini-card:hover,.card:hover{transform:none}}
 </style>
 </head>
@@ -99,6 +112,7 @@ h2{font-family:Fredoka;font-size:22px;margin:0 0 14px}
   <div class="logo" onclick="go('')">Arcade<span>Den</span></div>
   <div class="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
   <input id="q" type="search" placeholder="Search games…" autocomplete="off"></div>
+  <div id="acct"></div>
 </header>
 <div class="layout">
   <nav id="nav"></nav>
@@ -124,9 +138,11 @@ h2{font-family:Fredoka;font-size:22px;margin:0 0 14px}
   </main>
 </div>
 <div id="adgate" role="dialog" aria-modal="true" aria-label="Advertisement">
-  <p>A quick ad keeps these games free</p>
+  <div id="adcorner"></div>
+  <p id="adtitle"></p>
   <div id="adslot"></div>
   <span id="adgo" role="timer"></span>
+  <div id="adbtns" hidden><button class="btn" id="adnext" onclick="earnAd()">Watch next ad</button><button class="btn ghost" id="adstop" onclick="stopEarn()">Stop</button></div>
 </div>
 <script>
 /* ===== GAME LIST — add new games here =====
@@ -274,7 +290,8 @@ function route(){
   scrollTo(0,0);scheduleAds();
 }
 /* ===== Shared views and likes (Lovable Cloud) ===== */
-const API="https://c--48b60133-a680-4ffb-ae8f-58be63615e75-prod.lovable.cloud/rest/v1/rpc/";
+const BACKEND="https://c--48b60133-a680-4ffb-ae8f-58be63615e75-prod.lovable.cloud";
+const API=BACKEND+"/rest/v1/rpc/";
 const API_KEY="sb_publishable_Q7O5_qId_tF8vrj9nwtj7g_ONFw92a2";
 let viewed=null,stats=null;
 function voterId(){
@@ -325,22 +342,70 @@ function adSeen(){pendingAds++;if(viewed)flushAds()}
    when a game is opened and after every gameEvery seconds inside a game. Times are in seconds.
    It stays for "wait" seconds, swapping in a fresh ad every "adEvery" seconds, then goes away
    by itself; clicking the ad is never required. Arcade Den MAX members see no ads at all. */
-const AD_TIMING={gameEvery:600,wait:30,adEvery:10};
+const AD_TIMING={gameEvery:600,wait:30,signedInWait:15,adEvery:10};
 const AD_GATE={k:"46838e76f94cd1c8f311fb35af3654e6",w:300,h:250};
-/* Arcade Den MAX: the one place that decides who is a member. Payment is not built yet,
-   so nobody is; the "arcade-max" switch on this device exists only for trying it out. */
-function hasMax(){try{return localStorage.getItem("arcade-max")==="1"}catch(e){return false}}
+/* Arcade Den MAX: the one place that decides who is a member. The answer comes from the
+   player's signed-in account (loadAccount), never from anything saved on the device. */
+function hasMax(){return !!(account&&account.max)}
 let adN=0,gateTimer=null,gateTick=null;
 function gateAd(){const f=document.createElement("iframe");f.src=`ad.html?k=${AD_GATE.k}&w=${AD_GATE.w}&h=${AD_GATE.h}&n=${++adN}`;f.width=AD_GATE.w;f.height=AD_GATE.h;f.scrolling="no";f.title="Advertisement";$("adslot").replaceChildren(f)}
 function showGate(){
   if(hasMax())return;
+  if(earning)return;
   if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen();
+  $("adtitle").textContent="A quick ad keeps these games free";
+  $("adcorner").innerHTML=account?`<button class="btn ghost" onclick="earnMax()">⭐ No ads for a month: watch ${MAX_ADS.needed} ads</button>`
+    :`<button class="gbtn" onclick="signIn()">${G_LOGO}<span>Sign in with Google</span></button><span>to reduce waiting time to ${AD_TIMING.signedInWait} seconds</span>`;
+  $("adbtns").hidden=true;
   gateAd();$("adgate").classList.add("on");
-  let left=AD_TIMING.wait;const b=$("adgo");b.textContent="Ad ends in "+left;
+  const wait=account?AD_TIMING.signedInWait:AD_TIMING.wait;
+  let left=wait;const b=$("adgo");b.textContent="Ad ends in "+left;
   clearInterval(gateTick);
-  gateTick=setInterval(()=>{if(--left<=0)return hideGate();b.textContent="Ad ends in "+left;if((AD_TIMING.wait-left)%AD_TIMING.adEvery===0)gateAd()},1000);
+  gateTick=setInterval(()=>{if(--left<=0)return hideGate();b.textContent="Ad ends in "+left;if((wait-left)%AD_TIMING.adEvery===0)gateAd()},1000);
 }
 function hideGate(){clearInterval(gateTick);$("adslot").replaceChildren();$("adgate").classList.remove("on")}
+/* ===== Earning Arcade Den MAX with ads =====
+   A signed-in player watches MAX_ADS.needed ads, pressing "Watch next ad" before each one, and
+   gets MAX for a month. The count lives in Lovable Cloud (max_ad_progress), which also refuses
+   ads reported faster than they can be watched, so these numbers must match that function. */
+const MAX_ADS={needed:30,adSeconds:15};
+let earning=false,earnDone=0;
+async function maxProgress(count){
+  try{
+    const r=await authed("/rest/v1/rpc/max_ad_progress",{method:"POST",body:JSON.stringify({p_watched:count})});
+    if(!r||!r.ok)return null;
+    return (await r.json())[0]||null;
+  }catch(e){return null}
+}
+async function earnMax(){
+  if(!account)return signIn();
+  closePanel();
+  const p=await maxProgress(false);
+  if(!p)return alert("Couldn't reach your account. Check your connection and try again.");
+  if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen();
+  earning=true;earnDone=p.watched;earnAd();
+}
+function earnAd(){
+  $("adtitle").textContent=`Ad ${earnDone+1} of ${MAX_ADS.needed} for a month of Arcade Den MAX`;
+  $("adcorner").innerHTML="";$("adbtns").hidden=false;$("adnext").hidden=true;$("adstop").textContent="Stop";
+  gateAd();$("adgate").classList.add("on");
+  let left=MAX_ADS.adSeconds;const b=$("adgo");b.textContent="Ad ends in "+left;
+  clearInterval(gateTick);
+  gateTick=setInterval(async()=>{
+    if(--left>0){b.textContent="Ad ends in "+left;return}
+    clearInterval(gateTick);b.textContent="Counting this ad…";
+    const p=await maxProgress(true);
+    if(!earning)return;
+    if(!p){b.textContent="That ad couldn't be counted. Check your connection.";$("adnext").hidden=false;return}
+    if(p.watched===0&&p.expires_at){
+      account.max=true;renderAccount();$("adslot").replaceChildren();
+      $("adtitle").textContent="You have Arcade Den MAX until "+new Date(p.expires_at).toLocaleDateString()+". No more ads!";
+      b.textContent="";$("adstop").textContent="Close";return;
+    }
+    earnDone=p.watched;b.textContent=`${earnDone} of ${MAX_ADS.needed} ads watched`;$("adnext").hidden=false;
+  },1000);
+}
+function stopEarn(){earning=false;$("adbtns").hidden=true;hideGate()}
 function scheduleAds(){
   clearInterval(gateTimer);
   if(viewed)gateTimer=setInterval(showGate,AD_TIMING.gameEvery*1000);
@@ -348,9 +413,111 @@ function scheduleAds(){
 addEventListener("message",e=>{if(e.origin===location.origin&&e.data&&e.data.arcadeAd===AD_GATE.k&&viewed)adSeen()});
 function fullscreen(){const f=$("frame");(f.requestFullscreen||f.webkitRequestFullscreen).call(f)}
 $("q").addEventListener("input",()=>{if(location.hash)go('');renderHome()});
+/* ===== Accounts (Google sign-in through Lovable Cloud) =====
+   Sign-in happens on the Lovable address (SIGNIN_HOST/auth), which sends the player back here
+   with their session. This page keeps and refreshes the session itself so it also works on GitHub Pages. */
+const SIGNIN_HOST=/\.lovable\.app$|\.lovableproject\.com$|^localhost$/.test(location.hostname)?location.origin:"https://playmates-arcade-library.lovable.app";
+const G_LOGO='<svg aria-hidden="true" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/><path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/></svg>';
+const SESSION_KEY="arcade-den-session";
+/* When the Lovable app shows this page inside its own frame, sign-in travels through that outer page. */
+const outer=(()=>{try{return parent!==window&&parent.location.origin===location.origin?parent:window}catch(e){return window}})();
+let session=null,account=null,refreshing=null;
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function readToken(t){try{const c=JSON.parse(atob(t.split(".")[1].replace(/-/g,"+").replace(/_/g,"/")));return {uid:c.sub,exp:c.exp}}catch(e){return null}}
+function setSession(at,rt){
+  const c=at&&rt&&readToken(at);
+  session=c&&c.uid?{at,rt,uid:c.uid,exp:c.exp}:null;
+  try{session?localStorage.setItem(SESSION_KEY,JSON.stringify({at,rt})):localStorage.removeItem(SESSION_KEY)}catch(e){}
+}
+function takeSession(){
+  const h=new URLSearchParams(outer.location.hash.slice(1));
+  if(h.get("ad_at")&&h.get("ad_rt")){setSession(h.get("ad_at"),h.get("ad_rt"));outer.history.replaceState(null,"",outer.location.pathname+outer.location.search);return}
+  try{const v=JSON.parse(localStorage.getItem(SESSION_KEY)||"null");if(v)setSession(v.at,v.rt)}catch(e){}
+}
+async function token(){
+  if(!session)return null;
+  if(session.exp-60>Date.now()/1000)return session.at;
+  refreshing=refreshing||fetch(BACKEND+"/auth/v1/token?grant_type=refresh_token",{method:"POST",headers:{apikey:API_KEY,"Content-Type":"application/json"},body:JSON.stringify({refresh_token:session.rt})})
+    .then(async r=>{if(r.ok){const d=await r.json();setSession(d.access_token,d.refresh_token)}else if(r.status<500){setSession();account=null;renderAccount()}})
+    .catch(()=>{}).finally(()=>{refreshing=null});
+  await refreshing;
+  return session&&session.exp-60>Date.now()/1000?session.at:null;
+}
+async function authed(path,opts={}){
+  const t=await token();if(!t)return null;
+  return fetch(BACKEND+path,{...opts,headers:{apikey:API_KEY,Authorization:"Bearer "+t,"Content-Type":"application/json",...opts.headers}});
+}
+async function loadAccount(){
+  account=null;
+  try{
+    const r=await authed("/rest/v1/rpc/my_account",{method:"POST",body:"{}",signal:AbortSignal.timeout(8000)});
+    const row=r&&r.ok?(await r.json())[0]:null;
+    if(row)account={email:row.email,max:!!row.max};
+  }catch(e){console.warn("Account unavailable",e)}
+  renderAccount();
+}
+function signIn(){outer.location.href=SIGNIN_HOST+"/auth?return="+encodeURIComponent(outer.location.href.split("#")[0])}
+async function signOut(){
+  await pushSaves().catch(()=>{});
+  authed("/auth/v1/logout?scope=local",{method:"POST"}).catch(()=>{});
+  setSession();account=null;renderAccount();
+}
+function renderAccount(){
+  $("acct").innerHTML=account?`<button class="me" aria-haspopup="true" onclick="togglePanel()">${account.max?"⭐ ":""}${esc(account.email.split("@")[0])}</button>`
+    :`<button class="gbtn" aria-label="Sign in with Google" onclick="signIn()">${G_LOGO}<span>Sign in with Google</span></button>`;
+}
+function closePanel(){const p=$("acctpanel");if(p)p.remove()}
+async function togglePanel(){
+  if($("acctpanel"))return closePanel();
+  const p=document.createElement("div");p.id="acctpanel";
+  const draw=m=>{
+    const state=!m?"":m.forever?"<p><b>⭐ Arcade Den MAX</b><br>No ads, forever.</p>"
+      :m.expires_at?`<p><b>⭐ Arcade Den MAX</b><br>No ads until ${new Date(m.expires_at).toLocaleDateString()}.</p>`
+      :`<p>Ads wait ${AD_TIMING.signedInWait} seconds instead of ${AD_TIMING.wait}. Your game progress is saved to this account.</p>`;
+    const earn=m&&!m.forever?`<button class="btn" onclick="earnMax()">${m.expires_at?"Add a month":"Get a month of MAX"}: watch ${m.needed} ads (${m.watched}/${m.needed})</button>`:"";
+    p.innerHTML=`<p><b>${esc(account.email)}</b></p>${state}${earn}<button class="btn ghost" onclick="closePanel();signOut()">Sign out</button>`;
+  };
+  draw(null);$("acct").appendChild(p);
+  const m=await maxProgress(false);if(m&&$("acctpanel")===p)draw(m);
+}
+/* ===== Saved progress follows the account =====
+   The games keep their saves in this browser. For a signed-in player those saves are copied to
+   Lovable Cloud (game_saves) and brought back on their other devices; newer account progress wins. */
+const notSave=k=>/^(arcade-den-|sb-|lovable|__)/.test(k)||/auth-token/.test(k);
+let pushed="";
+function localSaves(){const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!notSave(k))o[k]=localStorage.getItem(k)}return o}
+async function pullSaves(){
+  if(!account)return;
+  const r=await authed("/rest/v1/game_saves?select=data,updated_at",{signal:AbortSignal.timeout(8000)});
+  if(!r||!r.ok)return;
+  const row=(await r.json())[0],uid=session.uid;
+  if(row&&row.data){
+    const newer=localStorage.getItem("arcade-den-sync-user")!==uid||Date.parse(row.updated_at)>(+localStorage.getItem("arcade-den-sync-at")||0);
+    for(const k in row.data)if(!notSave(k)&&typeof row.data[k]==="string"&&(newer||localStorage.getItem(k)==null))localStorage.setItem(k,row.data[k]);
+  }
+  localStorage.setItem("arcade-den-sync-user",uid);
+  await pushSaves();
+}
+async function pushSaves(){
+  if(!account||!session||localStorage.getItem("arcade-den-sync-user")!==session.uid)return;
+  const data=localSaves(),body=JSON.stringify(data);
+  if(body===pushed||body.length>1800000)return;
+  const now=new Date();
+  const r=await authed("/rest/v1/game_saves?on_conflict=user_id",{method:"POST",keepalive:body.length<50000,headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify({user_id:session.uid,data,updated_at:now.toISOString()})});
+  if(r&&r.ok){pushed=body;localStorage.setItem("arcade-den-sync-at",now.getTime())}
+}
+setInterval(()=>pushSaves().catch(()=>{}),30000);
+addEventListener("pagehide",()=>{pushSaves().catch(()=>{})});
+addEventListener("click",e=>{if($("acctpanel")&&!$("acct").contains(e.target))closePanel()});
 addEventListener("hashchange",route);
+async function boot(){
+takeSession();
+await loadAccount();
+await pullSaves().catch(e=>console.warn("Saved progress unavailable",e));
 route();
 if(!viewed)showGate();
+}
+boot();
 </script>
 </body>
 </html>
