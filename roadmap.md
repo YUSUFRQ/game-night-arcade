@@ -51,4 +51,9 @@
 - [x] Remove the social bar, bottom banner and idle ad wall.
 - [x] Full-screen ad over a blurred page on page load, on opening a game and every 10 minutes in a game, closed with a timed Continue button.
 - [x] 30 second ad wait with a fresh ad every 10 seconds; no ads for Arcade Den MAX.
-- [ ] Arcade Den MAX payment: waits on the user asking for it.
+
+# Accounts and Arcade Den MAX
+- [ ] Sign in with Google on the games page and on the ad.
+- [ ] 15 second ad wait for signed-in players; no ads for MAX members (real check, test switch removed).
+- [ ] Saved game progress follows the account.
+- [ ] Buy MAX once with Stripe (user's own account), verified purchase, restore purchases: waits on the price and the Stripe key.
