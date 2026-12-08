@@ -82,7 +82,7 @@ describe("Minigames catalogue", () => {
     const ad = readFileSync("public/arcade-den/ad.html", "utf8");
     expect(ad).not.toContain("bauval.org");
     expect(ad).not.toContain("atOptions");
-    expect(ad).toContain("index.html#/" + ");
+    expect(ad).toContain("index.html#/");
   });
   it("shows no popunder ad", () => {
     expect(html).not.toContain("abscloud.org");
