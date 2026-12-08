@@ -66,27 +66,32 @@ describe("Minigames catalogue", () => {
     expect(html).toContain("if(!viewed)showGate();");
     expect(html).toMatch(/record_game_view[^\n]*showGate\(\)/);
   });
-  it("keeps the ad up for 30 seconds, then removes it without a press", () => {
+  it("keeps the ad up for 10 seconds, then removes it without a press", () => {
     const src = html.match(/const AD_TIMING=(\{[^}]*\})/)?.[1];
     if (!src) throw new Error("AD_TIMING missing");
     const timing = new Function(`return (${src})`)() as Record<string, number>;
-    expect(timing["wait"]).toBe(30);
+    expect(timing["wait"]).toBe(10);
     expect(html).toContain("if(--left<=0)return hideGate();");
   });
   it("shows no ads to Arcade Den MAX members", () => {
     expect(html).toMatch(/function showGate\(\)\{\s*if\(hasMax\(\)\)return;/);
   });
-  it("has no social bar ad", () => {
-    expect(html).not.toContain("bauval.org/14/");
+  it("shows our own promo cards, never a third-party ad network", () => {
+    expect(html).not.toContain("bauval.org");
+    expect(html).not.toContain("AD_GATE");
+    const ad = readFileSync("public/arcade-den/ad.html", "utf8");
+    expect(ad).not.toContain("bauval.org");
+    expect(ad).not.toContain("atOptions");
+    expect(ad).toContain("index.html#/" + ");
   });
-  it("has no popunder ad", () => {
+  it("shows no popunder ad", () => {
     expect(html).not.toContain("abscloud.org");
   });
-  it("makes signed-in players wait 15 seconds on the ad instead of 30", () => {
+  it("makes signed-in players wait 5 seconds on the ad instead of 10", () => {
     const src = html.match(/const AD_TIMING=(\{[^}]*\})/)?.[1];
     if (!src) throw new Error("AD_TIMING missing");
     const timing = new Function(`return (${src})`)() as Record<string, number>;
-    expect(timing["signedInWait"]).toBe(15);
+    expect(timing["signedInWait"]).toBe(5);
     expect(html).toContain("const wait=account?AD_TIMING.signedInWait:AD_TIMING.wait;");
   });
   it("decides MAX from the signed-in account, not from a switch on the device", () => {

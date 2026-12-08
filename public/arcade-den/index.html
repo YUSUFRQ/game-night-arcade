@@ -337,18 +337,18 @@ function flushAds(){
     .catch(e=>console.warn("Ad count unavailable",e));
 }
 function adSeen(){pendingAds++;if(viewed)flushAds()}
-/* ===== Full-screen ad =====
-   A banner, loaded in its own ad.html frame, covers and blurs the page when the page loads,
-   when a game is opened and after every gameEvery seconds inside a game. Times are in seconds.
-   It stays for "wait" seconds, swapping in a fresh ad every "adEvery" seconds, then goes away
-   by itself; clicking the ad is never required. Arcade Den MAX members see no ads at all. */
-const AD_TIMING={gameEvery:600,wait:30,signedInWait:15,adEvery:10};
-const AD_GATE={k:"46838e76f94cd1c8f311fb35af3654e6",w:300,h:250};
+/* ===== Full-screen promo (our own ads) =====
+   A promo card for another Arcade Den game, loaded in its own ad.html frame, covers and blurs
+   the page when the page loads, when a game is opened and after every gameEvery seconds inside
+   a game. Times are in seconds. It stays for "wait" seconds, swapping in a fresh promo every
+   "adEvery" seconds, then goes away by itself; clicking the promo is never required.
+   Arcade Den MAX members see no ads at all. */
+const AD_TIMING={gameEvery:600,wait:10,signedInWait:5,adEvery:10};
 /* Arcade Den MAX: the one place that decides who is a member. The answer comes from the
    player's signed-in account (loadAccount), never from anything saved on the device. */
 function hasMax(){return !!(account&&account.max)}
 let adN=0,gateTimer=null,gateTick=null;
-function gateAd(){const f=document.createElement("iframe");f.src=`ad.html?k=${AD_GATE.k}&w=${AD_GATE.w}&h=${AD_GATE.h}&n=${++adN}`;f.width=AD_GATE.w;f.height=AD_GATE.h;f.scrolling="no";f.title="Advertisement";$("adslot").replaceChildren(f)}
+function gateAd(){const f=document.createElement("iframe");f.src=`ad.html?x=${viewed||""}&n=${++adN}`;f.width=300;f.height=250;f.scrolling="no";f.title="Promoted game";$("adslot").replaceChildren(f)}
 function showGate(){
   if(hasMax())return;
   if(earning)return;
@@ -410,7 +410,7 @@ function scheduleAds(){
   clearInterval(gateTimer);
   if(viewed)gateTimer=setInterval(showGate,AD_TIMING.gameEvery*1000);
 }
-addEventListener("message",e=>{if(e.origin===location.origin&&e.data&&e.data.arcadeAd===AD_GATE.k&&viewed)adSeen()});
+addEventListener("message",e=>{if(e.origin===location.origin&&e.data&&e.data.arcadeAd==="promo"&&viewed)adSeen()});
 function fullscreen(){const f=$("frame");(f.requestFullscreen||f.webkitRequestFullscreen).call(f)}
 $("q").addEventListener("input",()=>{if(location.hash)go('');renderHome()});
 /* ===== Accounts (Google sign-in through Lovable Cloud) =====
