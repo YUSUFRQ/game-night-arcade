@@ -14,6 +14,10 @@ export default defineConfig({
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
     // nitro/vite builds from this
     server: { entry: "server" },
+    // Prerender the home page so the built site ships real HTML files (the home page shell at
+    // dist/client/index.html, which loads the games at /arcade-den/).
+    prerender: { enabled: true },
+    pages: [{ path: "/", prerender: { enabled: true } }],
   },
   // Pin the build output to dist/ outside Lovable's sandbox (which pins it itself), so the
   // preview and publish pipelines always find the files where they look for them.

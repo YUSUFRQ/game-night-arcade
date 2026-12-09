@@ -23,8 +23,10 @@
 - Removed Adsterra third-party ad scripts (and its 32-char ad key) from arcade pages; replaced with self-hosted promo card — rationale: first-party ads promote own games.
 - Ad-wait timings reduced: guests 30s → 10s; signed-in 15s → 5s. Sign-in messaging updates automatically from these values.
 - MAX "watch ads for a month" earning flow untouched: 30 cloud-verified ads per month, each 15s long; server rejects ads counted faster. Longer 15s duration kept only for that flow.
-- Environment/dependency: npm peer-dep resolution crashes on this project's tree; installs and builds must use `--legacy-peer-deps` (persisted in a project config file so Bolt's build installs work automatically). With that, the production build succeeds and writes to `dist` as the preview expects. Full test suite (33 tests) passes.
-- An earlier preview-build failure ("did not write to dist") was caused by missing `node_modules`, not a code or output-path problem.
+- Build config: output folder is pinned to `dist` (earlier builds only used it when Bolt's own environment was detected, breaking preview runs); `.bolt/config.json` added declaring build command + output folder for Bolt hosting.
+- Prerendering enabled (root-level and per-page) for the home and sign-in pages, producing real static HTML — e.g. `dist/client/index.html` — which Bolt hosting expects.
+- Environment/dependency: npm peer-dep resolution crashes on this project's tree; installs and builds must use `--legacy-peer-deps` (persisted in project config; note this setting can go missing and may need re-adding). With it, the production build succeeds and all 33 tests pass.
+- Preview failures historically had two causes: missing `node_modules` and wrong output folder — not code bugs.
 
 ## Open questions & assumptions
 
