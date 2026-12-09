@@ -15,4 +15,7 @@ export default defineConfig({
     // nitro/vite builds from this
     server: { entry: "server" },
   },
+  // Pin the build output to dist/ outside Lovable's sandbox (which pins it itself), so the
+  // preview and publish pipelines always find the files where they look for them.
+  nitro: { output: { dir: "dist", publicDir: "dist/client", serverDir: "dist/server" } },
 });
