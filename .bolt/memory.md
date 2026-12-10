@@ -23,12 +23,15 @@
 - Removed Adsterra third-party ad scripts (and its 32-char ad key) from arcade pages; replaced with self-hosted promo card — rationale: first-party ads promote own games.
 - Ad-wait timings reduced: guests 30s → 10s; signed-in 15s → 5s. Sign-in messaging updates automatically from these values.
 - MAX "watch ads for a month" earning flow untouched: 30 cloud-verified ads per month, each 15s long; server rejects ads counted faster. Longer 15s duration kept only for that flow.
-- Build config: output folder is pinned to `dist` (earlier builds only used it when Bolt's own environment was detected, breaking preview runs); `.bolt/config.json` added declaring build command + output folder for Bolt hosting.
-- Prerendering enabled (root-level and per-page) for the home and sign-in pages, producing real static HTML — e.g. `dist/client/index.html` — which Bolt hosting expects.
-- Environment/dependency: npm peer-dep resolution crashes on this project's tree; installs and builds must use `--legacy-peer-deps` (persisted in project config; note this setting can go missing and may need re-adding). With it, the production build succeeds and all 33 tests pass.
+- Build config: output folder pinned to `dist` (earlier builds only used it in Bolt's environment, breaking preview runs); `.bolt/config.json` added declaring build command + output folder for Bolt hosting.
+- Prerendering enabled (root-level and per-page) for home and sign-in pages, producing real static HTML (e.g. `dist/client/index.html`) as Bolt hosting expects.
+- npm installs/builds require `--legacy-peer-deps` (persisted in project config; this setting can go missing and may need re-adding). With it, production build succeeds and all 33 tests pass.
 - Preview failures historically had two causes: missing `node_modules` and wrong output folder — not code bugs.
+- Arcade page itself is complete; declared done to the user. Remaining backend dependency: Google sign-in, saved game progress, view/like counts, and MAX membership still run on the old Lovable service (works fine as-is).
+- Offered migration of that data/functionality to the new database; awaiting user decision. Constraint surfaced: Google sign-in migration requires a one-time Google app registration only the user can provide; fallback offered is email/password auth handled entirely by us.
 
 ## Open questions & assumptions
 
 - Assumed the promo card can reuse game metadata (icon, colors, blurb) from a central collection source.
 - Only the cloud-verified ad flow earns MAX time; promo-card waits do not count (appears settled).
+- Unresolved: whether to migrate accounts/progress/counts/MAX off Lovable, and if so which auth (Google with user-provided registration, or email/password).
