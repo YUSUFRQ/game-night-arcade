@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arcade Den – Free Games</title>
+<meta name="description" content="Play Dead Lot, Hollow, Flappy Bird, Dino Dash, Breakout, and more free games at Arcade Den.">
+<meta property="og:title" content="Arcade Den – Free Games">
+<meta property="og:description" content="Play survival games and quick minigames with friends.">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0d0b1a;--panel:#17142b;--panel2:#211d3d;--line:#2e2950;--text:#ecebff;--dim:#9995c2;--accent:#7c5cff;--accent2:#20e3b2}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,sans-serif}
+a{color:inherit}
+header{position:sticky;top:0;z-index:5;display:flex;gap:16px;align-items:center;padding:12px 20px;background:rgba(13,11,26,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.logo{font-family:Fredoka;font-weight:700;font-size:24px;white-space:nowrap;cursor:pointer}
+.logo span{color:var(--accent2)}
+.search{flex:1;max-width:520px;position:relative}
+.search input{width:100%;padding:11px 16px 11px 40px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--text);font-size:15px;outline:none}
+.search input:focus{border-color:var(--accent)}
+.search svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);opacity:.6}
+.layout{display:flex}
+nav{width:210px;flex-shrink:0;padding:18px 12px;position:sticky;top:61px;height:calc(100vh - 61px);border-right:1px solid var(--line)}
+nav button{display:flex;gap:10px;align-items:center;width:100%;padding:10px 14px;margin-bottom:4px;border:0;border-radius:10px;background:none;color:var(--dim);font:600 14px Inter;cursor:pointer;text-align:left}
+nav button:hover{background:var(--panel);color:var(--text)}
+nav button.on{background:var(--accent);color:#fff}
+main{flex:1;padding:24px;min-width:0}
+h2{font-family:Fredoka;font-size:22px;margin:0 0 14px}
+.featured{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:20px;background:linear-gradient(135deg,#2a1f6b,#13102a);border:1px solid var(--line);border-radius:20px;padding:22px;margin-bottom:30px}
+.featured .art{border-radius:14px;min-height:0;width:100%;min-width:0}
+.featured>div{min-width:0}
+.featured h1{font-family:Fredoka;font-size:36px;margin:6px 0}
+.featured p{color:var(--dim);line-height:1.5}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:18px}
+.card{background:var(--panel);border-radius:14px;overflow:hidden;cursor:pointer;transition:transform .15s,box-shadow .15s;border:1px solid var(--line)}
+.card:hover{transform:translateY(-4px);box-shadow:0 12px 30px -10px var(--accent)}
+.art{aspect-ratio:16/10;position:relative;overflow:hidden;background:var(--panel2)}
+.art img,.art iframe{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border:0;pointer-events:none}
+.adnote{font-size:12px;color:var(--dim);margin:14px 0 0}
+.adnote:empty{display:none}
+.card .info{padding:10px 12px}
+.card .t{font-weight:600}
+.tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.tag{font-size:11px;padding:3px 8px;border-radius:999px;background:var(--panel2);color:var(--dim)}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:12px 22px;border:0;border-radius:999px;background:var(--accent2);color:#06231b;font:700 16px Fredoka;cursor:pointer}
+.btn.ghost{background:var(--panel2);color:var(--text)}
+.empty{color:var(--dim);padding:40px 0}
+/* player */
+#player{display:none}
+.stage{background:#000;border-radius:14px;overflow:hidden;aspect-ratio:16/9;max-height:75vh;width:100%;border:1px solid var(--line)}
+.stage iframe{width:100%;height:100%;border:0;display:block}
+.stage.miniplayer{aspect-ratio:auto;height:640px;max-height:none}
+.bar{display:flex;align-items:center;gap:12px;margin:12px 0 20px;flex-wrap:wrap}
+.bar h1{font-family:Fredoka;margin:0;font-size:26px;flex:1}
+.about{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-bottom:28px;line-height:1.6}
+.about h3{margin:0 0 6px;font-family:Fredoka}
+.about p{color:var(--dim);margin:0 0 12px}
+@media(max-width:760px){nav{display:none}.featured{grid-template-columns:1fr}.logo{font-size:19px}main{padding:16px}.stage{aspect-ratio:3/4}}
+.chips{display:none;gap:8px;overflow-x:auto;margin-bottom:16px}
+@media(max-width:760px){.chips{display:flex}}
+.chips button{white-space:nowrap;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--text);font:600 13px Inter}
+.chips button.on{background:var(--accent);border-color:var(--accent)}
+/* Compact minigames stay separate from the main games. */
+.minigame-section{margin-top:28px}
+.mini-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,120px));gap:16px}
+.mini-card{display:block;text-decoration:none;min-width:0;transition:transform .15s}
+.mini-card:hover{transform:translateY(-3px)}
+.mini-card:focus-visible{outline:2px solid var(--accent2);outline-offset:4px}
+.art .emo{position:absolute;inset:0;display:grid;place-items:center;font-size:64px;line-height:1}
+.mini-card .art .emo{font-size:44px}
+.mini-card .art{aspect-ratio:1;border:1px solid var(--line);border-radius:8px}
+.mini-card .t{font-size:13px;font-weight:600;line-height:1.4;margin-top:8px;overflow-wrap:anywhere}
+#heading:empty{display:none}
+[hidden]{display:none!important}
+.stats{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px;padding-bottom:16px;border-bottom:1px solid var(--line)}
+.stats .views{color:var(--dim);font-weight:600;margin-right:auto}
+@media(max-width:760px){.mini-grid{grid-template-columns:repeat(auto-fill,minmax(88px,104px));gap:14px}header{gap:10px;padding:12px}.search input{font-size:13px}}
+@media(min-width:761px) and (max-width:1000px){.featured{grid-template-columns:minmax(0,1fr)}.featured .art{min-height:140px;max-height:180px}.featured h1{font-size:28px}.featured p{margin:8px 0}}
+#adgate{position:fixed;inset:0;z-index:30;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:16px;text-align:center;background:rgba(13,11,26,.55);backdrop-filter:blur(14px)}
+#adgate.on{display:flex}
+#adgate p{margin:0;font-weight:700;font-size:18px;color:#fff}
+#adgate iframe{border:0;max-width:100%;background:rgba(255,255,255,.06);border-radius:8px}
+#adgo{font-size:14px;color:var(--dim)}
+@media(prefers-reduced-motion:reduce){.mini-card,.card{transition:none}.mini-card:hover,.card:hover{transform:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo" onclick="go('')">Arcade<span>Den</span></div>
+  <div class="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+  <input id="q" type="search" placeholder="Search games…" autocomplete="off"></div>
+</header>
+<div class="layout">
+  <nav id="nav"></nav>
+  <main>
+    <section id="home">
+      <div class="chips" id="chips"></div>
+      <div id="feat"></div>
+      <h2 id="heading">All games</h2>
+      <div class="grid" id="grid"></div>
+      <p class="adnote" id="ptotal"></p>
+      <section class="minigame-section" id="minigames"><h2>Minigames</h2><div class="mini-grid" id="mini-grid"></div></section>
+    </section>
+    <section id="player">
+      <div class="stage"><iframe title="Game player" id="frame" allow="fullscreen; autoplay; gamepad" allowfullscreen></iframe></div>
+      <div class="bar">
+        <h1 id="ptitle"></h1>
+        <button class="btn ghost" onclick="fullscreen()">⛶ Fullscreen</button>
+        <button class="btn ghost" onclick="go('')">← All games</button>
+      </div>
+      <div class="about"><div class="stats" id="pstats"></div><div id="pabout"></div></div>
+      <h2>More games</h2>
+      <div class="grid" id="more"></div>
+    </section>
+  </main>
+</div>
+<div id="adgate" role="dialog" aria-modal="true" aria-label="Advertisement">
+  <p id="adtitle"></p>
+  <div id="adslot"></div>
+  <span id="adgo" role="timer"></span>
+</div>
+<script>
+/* ===== GAME LIST — add new games here =====
+   Optional per game: thumb:"thumbs/<id>.jpg" (picture on the tile; none = the game's emoji on its colours)
+   and video:"https://vimeo.com/<number>" (plays on the tile while hovering). */
+const GAMES = [
+  { id:"dead-lot", title:"Dead Lot", file:"dead-lot.html", icon:"🧟", thumb:"thumbs/dead-lot.jpg", video:"https://vimeo.com/1247533828/846945248e",
+    colors:["#3c6b2a","#120f0c"], categories:["Action","Survival","Horror"],
+    description:"One survivor, one long night. Fight off waves of zombies, collect gems, level up and take down the boss before the sun comes up.",
+    controls:"Move and fight with the on-screen controls or keyboard. Follow the in-game tips." },
+  { id:"hollow", title:"Hollow", file:"hollow.html", icon:"🔦",
+    colors:["#5a1210","#030303"], categories:["Horror","Stealth"],
+    description:"Something lives in these halls. Sneak through the dark, keep quiet, hide when you have to, and find your way out before it finds you.",
+    controls:"WASD move · Shift sprint (loud) · C crouch (quiet) · F flashlight · E hide / open doors. On mobile, the left thumb moves." },
+  { id:"drowned-caverns", title:"The Drowned Caverns", file:"drowned-caverns.html", icon:"🕯️",
+    colors:["#1d5a6b","#020608"], categories:["Horror","Stealth"],
+    description:"You wake on a stone island in a black water cave. Four bridges lead to caverns, each hiding a glowing orb. Something lives down there — it can't see you, but it hears everything.",
+    controls:"WASD move · arrow keys or Q/E look · Shift run · C crouch · Z crawl · F flashlight. On mobile, the left stick moves and you drag the right side to look. Bring all 4 orbs back to the island, and keep your light off him." },
+  { id:"breach-and-hold", title:"Breach & Hold", file:"breach-and-hold.html", icon:"💥",
+    colors:["#c2702a","#07090c"], categories:["Action","Shooter","Strategy"],
+    description:"One life. Five defenders dug into a fortified house. Scout with your drone, blow a hole in the right wall and plant the defuser. First to three rounds wins.",
+    controls:"Mouse look · click shoot · WASD move · Shift walk quietly · Q drone · E plant defuser · B breach charge · G gadget · T throwable · F melee · R reload. On touch, the left thumb moves and you drag on the right to look." },
+  { id:"strike-zone", title:"Strike Zone FPS", file:"strike-zone.html", icon:"🔫",
+    colors:["#ff5a36","#0b0f14"], categories:["Action","Shooter"],
+    description:"Pick your loadout, map and game mode, then deploy. A full first-person shooter with weapons to swap, vehicles, utilities and achievements that are saved on this device.",
+    controls:"WASD move · Shift sprint · Space jump · C crouch · Z crawl · X slide · F or Enter fire · R reload · 1/2/3 weapons · E utility · V aim. On touch, use the stick and on-screen buttons, and drag anywhere to look." },
+  { id:"ascend", title:"Ascend", file:"ascend.html", icon:"🧗",
+    colors:["#3aa0c9","#0d1326"], categories:["Action","Platformer"],
+    description:"Climb the Rift before the mist catches you. Five layers, each with its own rules, and a camp at the bottom where you upgrade between climbs.",
+    controls:"A/D or arrows move · W or Space jump · Shift dash (hold a direction) · press into a wall and jump to wall-jump · E use a station · P pause. On touch, use the on-screen buttons." },
+  { id:"free-move-chess", title:"Free Move Chess", file:"free-move-chess.html", icon:"♞",
+    colors:["#c9a66b","#3b2a18"], categories:["Minigames","Strategy","Board","Puzzle"],
+    description:"Chess where you don't follow the rules — but the bot does. Ignore checks, move twice, move the bot's pieces, and see how long it takes the bot to punish you.",
+    controls:"Click a piece, then click any square that isn't held by your own piece." },
+  { id:"connect-four", title:"Connect Four", file:"connect-four.html", icon:"🔴",
+    colors:["#427ecd","#172746"], categories:["Minigames","Strategy","Board"],
+    description:"Drop discs and connect four in a row. Play together on one device or take on a bot with five difficulty levels.",
+    controls:"Tap a column to drop a disc. Connect four horizontally, vertically, or diagonally. Keyboard: 1–7 select a column." },
+  { id:"tic-tac-toe", title:"Tic Tac Toe", file:"tic-tac-toe.html", icon:"✕",
+    colors:["#c95f8a","#3d203e"], categories:["Minigames","Strategy","Board"],
+    description:"Get three in a row before your opponent. Choose two players or a bot on Easy, Medium, or Hard.",
+    controls:"Tap an empty square to place X or O. Make a horizontal, vertical, or diagonal line of three." },
+  { id:"wordle", title:"Wordle", file:"wordle.html", icon:"🔤",
+    colors:["#5a9665","#1b3529"], categories:["Minigames","Puzzle"],
+    description:"Guess the daily five-letter word in six tries. Your progress and streaks are saved on this device and browser.",
+    controls:"Type a five-letter word using the keyboard or on-screen keys, then press Enter. Green means the right spot; yellow means the wrong spot; grey means absent." },
+  { id:"2048", title:"2048", file:"2048.html", icon:"🔢",
+    colors:["#c9b458","#2b2410"], categories:["Minigames","Puzzle"],
+    description:"Slide the tiles and join matching numbers until you reach 2048. Three boards to pick from, and your best score on each is saved on this device.",
+    controls:"Swipe on the board, or use arrow keys / WASD. Undo takes back the last move (Z works too)." },
+  { id:"minesweeper", title:"Minesweeper", file:"minesweeper.html", icon:"💣",
+    colors:["#c9443f","#1a1013"], categories:["Minigames","Puzzle"],
+    description:"Clear the whole field without setting off a mine. The numbers tell you how many mines are hiding in the squares right around them.",
+    controls:"Click to dig, right-click or long-press to flag. Flag mode is a button if you'd rather tap. Click a number to clear around it once its flags match. Beginner, Intermediate and Expert boards." },
+  { id:"horror-paper-scissors", title:"The Mentalist", file:"horror-paper-scissors.html", icon:"👁️",
+    colors:["#6d0f16","#070409"], categories:["Horror","Minigames","Strategy"],
+    description:"Rock paper scissors against something that watches you. The Mentalist learns your habits, writes down your tells, and keeps remembering you next time you visit.",
+    controls:"Tap Rock, Paper or Scissors, or press R, P, S. Play first to 3, first to 10, or endless. You can wipe his memory from the menu." },
+  { id:"snake", title:"Snake", file:"snake.html", icon:"🐍",
+    colors:["#2fae5f","#08130c"], categories:["Minigames","Action"],
+    description:"Eat the pellets, grow longer, and don't run into yourself. Four speeds, from a gentle crawl all the way up to Demon.",
+    controls:"Arrow keys or WASD to steer, Space to pause. On touch, swipe on the board." },
+  { id:"mishap-wheel", title:"Mishap Wheel", file:"mishap-wheel.html", icon:"🎡",
+    colors:["#5DADE2","#263448"], categories:["Minigames","Horror"],
+    description:"Spin the wheel and find out which mishap you get. 236 wild scenarios, from grain silos to rogue frisbees — and you can write your own.",
+    controls:"Press Spin the Wheel, then Spin again for another round. Show entry list lets you edit the scenarios, Reset wheel puts the originals back." },
+  { id:"flappy-bird", title:"Flappy Bird", file:"flappy-bird.html", icon:"🐤",
+    colors:["#ff9d5c","#10182a"], categories:["Minigames","Action"],
+    description:"Flap through the gaps between the pipes without hitting anything. Your best score is saved on this device and browser.",
+    controls:"Press Space, click, or tap to flap. Get through as many pipes as you can without touching the pipes or ground." },
+  { id:"dino-dash", title:"Dino Dash", file:"dino-dash.html", icon:"🦖",
+    colors:["#a8ff5c","#10182a"], categories:["Minigames","Action"],
+    description:"Run, jump and duck past obstacles while the game gets faster. Your best score is saved on this device and browser.",
+    controls:"Space, Up Arrow or tap to jump. Down Arrow ducks, P pauses and R restarts." },
+  { id:"breakout", title:"Breakout", file:"breakout.html", icon:"🧱",
+    colors:["#b388ff","#10182a"], categories:["Minigames","Action"],
+    description:"Move the paddle, bounce the ball and clear every brick before your three lives run out. Your best score is saved on this device and browser.",
+    controls:"Use Left and Right Arrow, the mouse, or touch-drag to move the paddle. Space or tap launches the ball; P pauses." },
+  { id:"memory-match", title:"Memory Match", file:"memory-match.html", icon:"🃏",
+    colors:["#6aaa64","#16251a"], categories:["Minigames","Puzzle"],
+    description:"Flip two cards at a time and find every matching pair. Eight levels from Easy to Impossible, and your best time on each is saved on this device.",
+    controls:"Tap or click a card to flip it, then another. Matching pairs stay face up; the rest flip back." },
+  { id:"dots-and-boxes", title:"Dots and Boxes", file:"dots-and-boxes.html", icon:"🔲",
+    colors:["#e0a03a","#2a1c0c"], categories:["Minigames","Strategy","Board"],
+    description:"Draw lines between the dots and close boxes to claim them. Play two players on one device or against a bot.",
+    controls:"Tap or click between two dots to draw a line. Complete a box to claim it and go again." },
+  { id:"bandle", title:"Bandle", file:"bandle.html", icon:"🎵",
+    colors:["#d9539b","#1d1030"], categories:["Minigames","Puzzle"],
+    description:"Guess the song as the band joins in, one instrument at a time. Your stats are saved on this device and browser.",
+    controls:"Press Play to listen, pick a song and press Guess, or Skip to hear the next instrument." },
+];
+/* ========================================== */
+
+const ICONS={Minigames:"🕹️",All:"🎮",Action:"💥",Survival:"🔥",Horror:"👻",Stealth:"🤫",Platformer:"🧗",Shooter:"🔫",Strategy:"🧠",Board:"♟️",Puzzle:"🧩"};
+const cats=["All","Minigames",...new Set(GAMES.flatMap(g=>g.categories).filter(c=>c!=="Minigames"))];
+let cat="All";
+const $=id=>document.getElementById(id);
+const art=g=>g.thumb?`<div class="art"><img src="${g.thumb}" alt="" loading="lazy"></div>`:`<div class="art" style="background:linear-gradient(135deg,${g.colors[0]},${g.colors[1]})"><span class="emo" aria-hidden="true">${g.icon}</span></div>`;
+const hover=g=>g.video?` onmouseenter="preview(this,'${g.id}')" onmouseleave="unpreview(this)"`:"";
+const card=g=>`<div class="card" onclick="go('${g.id}')"${hover(g)}>${art(g)}<div class="info"><div class="t">${g.title}</div><div class="tags">${g.categories.map(c=>`<span class="tag">${c}</span>`).join("")}</div></div></div>`;
+const miniCard=g=>`<a class="mini-card" href="#/${g.id}" aria-label="Play ${g.title}"${hover(g)}>${art(g)}<div class="t">${g.title}</div></a>`;
+/* Hover previews: a Vimeo link on a game plays silently on its tile. */
+function vimeoSrc(url){const m=/vimeo\.com\/(?:video\/)?(\d+)(?:\/([0-9a-f]+)|\?h=([0-9a-f]+))?/.exec(url||"");return m?"https://player.vimeo.com/video/"+m[1]+"?"+(m[2]||m[3]?"h="+(m[2]||m[3])+"&":"")+"background=1&autoplay=1&muted=1&loop=1":""}
+let pv=null;
+function preview(el,id){
+  const g=GAMES.find(x=>x.id===id),src=vimeoSrc(g&&g.video);
+  if(!src||matchMedia("(prefers-reduced-motion:reduce)").matches)return;
+  clearTimeout(pv);
+  pv=setTimeout(()=>{const a=el.querySelector(".art");if(!a||a.querySelector("iframe"))return;const f=document.createElement("iframe");f.src=src;f.allow="autoplay";f.tabIndex=-1;f.setAttribute("aria-hidden","true");a.appendChild(f)},350);
+}
+function unpreview(el){clearTimeout(pv);const f=el.querySelector(".art iframe");if(f)f.remove()}
+function renderCats(){
+  const b=c=>`<button class="${c===cat?'on':''}" onclick="setCat('${c}')">${ICONS[c]||"🎲"} ${c}</button>`;
+  $("nav").innerHTML=cats.map(b).join("");$("chips").innerHTML=cats.map(b).join("");
+}
+function setCat(c){cat=c;$("q").value="";if(location.hash)go('');renderHome()}
+function renderHome(){
+  renderCats();
+  const q=$("q").value.trim().toLowerCase();
+  const list=GAMES.filter(g=>(cat==="All"||g.categories.includes(cat))&&(!q||(g.title+" "+g.description+" "+g.categories.join(" ")).toLowerCase().includes(q)));
+  const f=GAMES[0];
+  $("feat").innerHTML=(!q&&cat==="All")?`<div class="featured">${art(f)}<div><span class="tag">⭐ Featured</span><h1>${f.title}</h1><p>${f.description}</p><button class="btn" onclick="go('${f.id}')">▶ Play now</button></div></div>`:"";
+  $("heading").textContent=q?`Results for “${$("q").value}”`:(cat==="All"?"All games":cat+" games");
+  const big=list.filter(g=>!g.categories.includes("Minigames"));
+  const minis=list.filter(g=>g.categories.includes("Minigames"));
+  $("grid").innerHTML=big.map(card).join("")||(!minis.length?`<div class="empty">No games found. Try another search.</div>`:"");
+  if(!q&&cat==="All")$("heading").textContent="Featured games";
+  if(cat==="Minigames"&&!q)$("heading").textContent="";
+  $("minigames").hidden=!minis.length;
+  $("mini-grid").innerHTML=minis.map(miniCard).join("");
+}
+function go(id){location.hash=id?"#/"+id:"";if(!id)history.replaceState(null,"",location.pathname);route()}
+function route(){
+  const id=location.hash.replace("#/","");const g=GAMES.find(x=>x.id===id);
+  $("home").style.display=g?"none":"";$("player").style.display=g?"block":"none";
+  if(!g){viewed=null;$("frame").src="about:blank";renderHome();document.title="Arcade Den – Free Games";scheduleAds();callStats("",false);return}
+  document.title=g.title+" – Arcade Den";
+  if(!$("frame").src.endsWith(g.file))$("frame").src=g.file;
+  $("frame").title=g.title;
+  $("frame").parentElement.classList.toggle("miniplayer",g.categories.includes("Minigames"));
+  $("ptitle").textContent=g.title;
+  if(viewed!==g.id){viewed=g.id;stats=null;renderStats();callStats(g.id,!seenThisSession(g.id));showGate()}
+  $("pabout").innerHTML=`<h3>About ${g.title}</h3><p>${g.description}</p><h3>How to play</h3><p>${g.controls}</p><div class="tags">${g.categories.map(c=>`<span class="tag">${c}</span>`).join("")}</div>`;
+  $("more").innerHTML=GAMES.filter(x=>x.id!==g.id).map(card).join("");
+  scrollTo(0,0);scheduleAds();
+}
+/* ===== Views counter (your own, in the worker/ folder) =====
+   Per-game and arcade-wide view counts come from a tiny Cloudflare Worker you deploy once.
+   Paste its address into STATS_URL (no trailing slash). While it is empty the page works
+   exactly the same, it just shows no counts. */
+const STATS_URL="";
+let viewed=null,stats=null;
+function seenThisSession(id){
+  try{const k="arcade-den-seen",a=JSON.parse(sessionStorage.getItem(k)||"[]");if(a.includes(id))return true;a.push(id);sessionStorage.setItem(k,JSON.stringify(a))}catch(e){}
+  return false;
+}
+function renderStats(){
+  const s=stats;
+  $("pstats").innerHTML=(STATS_URL&&s)?`<span class="views">👁 ${s.views.toLocaleString()} ${s.views===1?"view":"views"} · ${s.total.toLocaleString()} plays across the arcade</span>`:"";
+}
+async function callStats(id,count){
+  if(!STATS_URL)return;
+  try{
+    const r=await fetch(`${STATS_URL}/${count?"view":"stats"}?g=${encodeURIComponent(id||"")}`,{method:count?"POST":"GET"});
+    if(!r.ok)throw new Error(r.status);
+    const d=await r.json();
+    if(id?viewed===id:!viewed){stats={views:+d.views||0,total:+d.total||0};id?renderStats():renderTotal()}
+  }catch(e){console.warn("Game stats unavailable",e)}
+}
+function renderTotal(){$("ptotal").textContent=(STATS_URL&&stats)?`${stats.total.toLocaleString()} plays across the arcade`:""}
+/* ===== Full-screen promo (our own ads) =====
+   A promo card for another Arcade Den game, loaded in its own ad.html frame, covers and blurs
+   the page when the page loads, when a game is opened and after every gameEvery seconds inside
+   a game. Times are in seconds. It stays for "wait" seconds, swapping in a fresh promo every
+   "adEvery" seconds, then goes away by itself; clicking the promo is never required. */
+const AD_TIMING={gameEvery:600,wait:10,adEvery:10};
+let adN=0,gateTimer=null,gateTick=null;
+function gateAd(){const f=document.createElement("iframe");f.src=`ad.html?x=${viewed||""}&n=${++adN}`;f.width=300;f.height=250;f.scrolling="no";f.title="Promoted game";$("adslot").replaceChildren(f)}
+function showGate(){
+  if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen();
+  $("adtitle").textContent="A quick ad keeps these games free";
+  gateAd();$("adgate").classList.add("on");
+  const wait=AD_TIMING.wait;
+  let left=wait;const b=$("adgo");b.textContent="Ad ends in "+left;
+  clearInterval(gateTick);
+  gateTick=setInterval(()=>{if(--left<=0)return hideGate();b.textContent="Ad ends in "+left;if((wait-left)%AD_TIMING.adEvery===0)gateAd()},1000);
+}
+function hideGate(){clearInterval(gateTick);$("adslot").replaceChildren();$("adgate").classList.remove("on")}
+function scheduleAds(){
+  clearInterval(gateTimer);
+  if(viewed)gateTimer=setInterval(showGate,AD_TIMING.gameEvery*1000);
+}
+function fullscreen(){const f=$("frame");(f.requestFullscreen||f.webkitRequestFullscreen).call(f)}
+$("q").addEventListener("input",()=>{if(location.hash)go('');renderHome()});
+addEventListener("hashchange",route);
+route();
+if(!viewed)showGate();
+</script>
+</body>
+</html>

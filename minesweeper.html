@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Minesweeper</title>
+<style>
+:root{--bg:#fff;--fg:#121213;--line:#d3d6da;--fill:#878a8c;--c:#6aaa64;--p:#c9b458;--a:#787c7e;--r:#d9534f;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121213;--fg:#fff;--line:#3a3a3c;--fill:#565758;--c:#538d4e;--p:#b59f3b;--a:#3a3a3c;--r:#c9443f;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121213;--fg:#fff;--line:#3a3a3c;--fill:#565758;--c:#538d4e;--p:#b59f3b;--a:#3a3a3c;--r:#c9443f;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--fg);font-family:"Clear Sans","Helvetica Neue",Arial,sans-serif;display:flex;flex-direction:column;align-items:center;-webkit-user-select:none;user-select:none}
+[hidden]{display:none!important}
+header{width:100%;max-width:500px;height:50px;display:flex;align-items:center;justify-content:center;border-bottom:1px solid var(--line);position:relative;flex:none}
+h1{margin:0;font:700 1.9rem/1 Georgia,"Times New Roman",serif}
+#theme,#back{position:absolute;background:none;border:0;color:var(--fg);width:36px;height:36px;cursor:pointer;border-radius:6px}
+#theme{right:12px;font-size:1.25rem}#back{left:12px;font-size:1.4rem}
+main{width:100%;padding:16px;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;align-items:center}
+.menu{display:flex;flex-direction:column;gap:12px;width:100%;max-width:340px;margin-top:40px}
+.mh{margin:0 0 8px;text-align:center;font:700 1.15rem Georgia,"Times New Roman",serif}
+.mb{height:64px;border:0;border-radius:4px;color:#fff;font:700 1.15rem "Helvetica Neue",Arial,sans-serif;text-transform:uppercase;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.mb small{font:400 .72rem "Helvetica Neue",Arial,sans-serif;text-transform:none;opacity:.9}
+.mb.g{background:var(--c)}.mb.y{background:var(--p)}.mb.a{background:var(--a)}
+#gm{display:flex;flex-direction:column;gap:12px;align-items:center;max-width:100%}
+.score{display:flex;gap:6px;width:100%;max-width:340px}
+.score div{flex:1;text-align:center;border:2px solid var(--line);padding:6px 0}
+.score b{display:block;font:400 1.7rem "Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums}.score span{font-size:.7rem}
+.row{display:flex;gap:8px;width:100%;max-width:340px}
+.btn{flex:1;background:var(--c);color:#fff;border:0;border-radius:4px;font:700 .95rem "Helvetica Neue",Arial,sans-serif;text-transform:uppercase;padding:0 12px;height:44px;cursor:pointer}
+.btn.s{background:var(--a)}.btn.on{background:var(--p)}
+#status{height:22px;font-weight:700;text-align:center}
+#wrap{overflow:auto;max-width:100%;padding:2px}
+#board{display:grid;grid-template-columns:repeat(var(--cols),var(--s));gap:2px;width:max-content;touch-action:manipulation}
+.cell{width:var(--s);height:var(--s);background:var(--a);border-radius:3px;display:flex;align-items:center;justify-content:center;font:700 calc(var(--s)*.58) "Helvetica Neue",Arial,sans-serif;color:#fff;cursor:pointer;box-sizing:border-box}
+.cell:not(.o):hover{background:var(--fill)}
+.cell.o{background:color-mix(in srgb,var(--line) 55%,transparent);cursor:default}
+.cell.f{color:var(--p)}
+.cell.boom{background:var(--r);color:#fff}
+.cell.wrong{color:var(--r);background:color-mix(in srgb,var(--line) 55%,transparent)}
+.cell.mine{background:color-mix(in srgb,var(--line) 55%,transparent);color:var(--fg)}
+.n1{color:var(--c)}.n2{color:var(--p)}.n3{color:#e07a3a}.n4{color:#5b8def}.n5{color:var(--r)}.n6{color:#2aa6a0}.n7{color:var(--fg)}.n8{color:var(--fill)}
+.hint{text-align:center;font-size:.78rem;opacity:.7;margin:0;max-width:340px}
+#theme:focus-visible,#back:focus-visible,.btn:focus-visible,.mb:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+</style></head>
+<body>
+<header><button id="back" aria-label="Back" hidden>&#8592;</button><h1>Minesweeper</h1><button id="theme" aria-label="Toggle theme">&#9680;</button></header>
+<main>
+<div class="menu" id="menu"></div>
+<div id="gm" hidden>
+<div class="score"><div><b id="mc">0</b><span>Mines left</span></div><div><b id="tm">0</b><span>Seconds</span></div><div><b id="bt">-</b><span>Best</span></div></div>
+<div class="row"><button class="btn" id="new">New game</button><button class="btn s" id="fm" aria-pressed="false">&#9873; Flag mode</button></div>
+<div id="status"></div>
+<div id="wrap"><div id="board"></div></div>
+<p class="hint">Click to dig, right-click or long-press to flag. Click a number to clear around it once its flags match.</p>
+</div>
+</main>
+<script>
+const D={beg:{r:9,c:9,m:10,l:'Beginner'},int:{r:16,c:16,m:40,l:'Intermediate'},exp:{r:16,c:30,m:99,l:'Expert'}};
+const ld=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
+const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let cfg=ld('ms-cfg',{dark:null,mode:'beg'}),best=ld('ms-best',{});
+const $=id=>document.getElementById(id);
+function theme(){const r=document.documentElement;if(cfg.dark===null)r.removeAttribute('data-theme');else r.setAttribute('data-theme',cfg.dark?'dark':'light')}
+theme();
+$('theme').onclick=()=>{const d=cfg.dark===null?matchMedia('(prefers-color-scheme:dark)').matches:cfg.dark;cfg.dark=!d;sv('ms-cfg',cfg);theme()};
+let R,Cn,M,cells,els,st,opened,flags,t0,tmr,flagMode=false,scr,dn=null,lp;
+const B=$('board');
+const nb=i=>{const r=(i/Cn)|0,c=i%Cn,o=[];for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){if(!a&&!b)continue;const y=r+a,x=c+b;if(y>=0&&y<R&&x>=0&&x<Cn)o.push(y*Cn+x)}return o};
+function paint(i){const c=cells[i],e=els[i];let cl='cell',t='';
+if(c.o){cl+=' o';if(c.m){cl+=c.boom?' boom':' mine';t='\u25CF'}else if(c.n){cl+=' n'+c.n;t=c.n}}
+else if(c.f){cl+=' f';t='\u2691';if(st=='lost'&&!c.m)cl+=' wrong',t='\u2715'}
+e.className=cl;e.textContent=t}
+function counters(){$('mc').textContent=M-flags;const s=t0?Math.min(999,Math.floor((Date.now()-t0)/1000)):0;$('tm').textContent=s}
+function newGame(){const d=D[cfg.mode];R=d.r;Cn=d.c;M=d.m;cells=Array.from({length:R*Cn},()=>({m:0,o:0,f:0,n:0}));st='ready';opened=0;flags=0;t0=0;clearInterval(tmr);
+const s=Math.max(22,Math.min(40,Math.floor((Math.min(innerWidth,960)-40)/Cn)));B.style.setProperty('--cols',Cn);B.style.setProperty('--s',s+'px');
+B.innerHTML='';els=[];for(let i=0;i<R*Cn;i++){const e=document.createElement('div');e.className='cell';e.dataset.i=i;B.appendChild(e);els.push(e)}
+$('status').textContent='';$('bt').textContent=best[cfg.mode]!=null?best[cfg.mode]+'s':'-';counters()}
+function place(first){let safe=new Set([first,...nb(first)]);if(R*Cn-safe.size<M)safe=new Set([first]);
+const pool=[];for(let i=0;i<R*Cn;i++)if(!safe.has(i))pool.push(i);
+for(let k=0;k<M;k++){const j=k+Math.floor(Math.random()*(pool.length-k));[pool[k],pool[j]]=[pool[j],pool[k]];cells[pool[k]].m=1}
+cells.forEach((c,i)=>{c.n=nb(i).filter(k=>cells[k].m).length})}
+function reveal(i){const stack=[i];while(stack.length){const j=stack.pop(),c=cells[j];if(c.o||c.f)continue;c.o=1;opened++;
+if(c.m){c.boom=1;return lose()}
+paint(j);if(c.n==0)for(const k of nb(j))if(!cells[k].o&&!cells[k].f)stack.push(k)}
+if(opened==R*Cn-M)win()}
+function lose(){st='lost';clearInterval(tmr);cells.forEach((c,i)=>{if(c.m&&!c.f)c.o=1;paint(i)});$('status').textContent='Boom! Press New game to try again.'}
+function win(){st='won';clearInterval(tmr);const s=Math.max(1,Math.round((Date.now()-t0)/1000));
+cells.forEach((c,i)=>{if(c.m&&!c.f){c.f=1;paint(i)}});flags=M;counters();
+let msg='You win in '+s+'s!';if(best[cfg.mode]==null||s<best[cfg.mode]){best[cfg.mode]=s;sv('ms-best',best);msg+=' New best!';$('bt').textContent=s+'s'}$('status').textContent=msg}
+function flag(i){if(st=='won'||st=='lost')return;const c=cells[i];if(c.o)return;c.f=c.f?0:1;flags+=c.f?1:-1;paint(i);counters()}
+function chord(i){const c=cells[i];if(!c.o||!c.n)return;const ns=nb(i);if(ns.filter(k=>cells[k].f).length!=c.n)return;for(const k of ns){if(st!='play')break;if(!cells[k].f&&!cells[k].o)reveal(k)}}
+function act(i){if(st=='won'||st=='lost')return;const c=cells[i];
+if(flagMode&&!c.o)return flag(i);if(c.o)return chord(i);if(c.f)return;
+if(st=='ready'){place(i);st='play';t0=Date.now();tmr=setInterval(counters,250)}reveal(i)}
+B.addEventListener('pointerdown',e=>{const el=e.target.closest('.cell');if(!el)return;const i=+el.dataset.i;
+if(e.button==2){e.preventDefault();flag(i);dn=null;return}if(e.button==1){e.preventDefault();chord(i);return}
+dn={i,long:false};clearTimeout(lp);if(e.pointerType!='mouse')lp=setTimeout(()=>{if(dn){dn.long=true;flag(i);if(navigator.vibrate)navigator.vibrate(15)}},400)});
+B.addEventListener('pointerup',e=>{clearTimeout(lp);if(!dn)return;const d=dn;dn=null;if(d.long||e.button!=0)return;const el=e.target.closest('.cell');if(el&&+el.dataset.i==d.i)act(d.i)});
+B.addEventListener('pointercancel',()=>{clearTimeout(lp);dn=null});
+B.addEventListener('contextmenu',e=>e.preventDefault());
+$('new').onclick=newGame;
+$('fm').onclick=()=>{flagMode=!flagMode;$('fm').classList.toggle('on',flagMode);$('fm').setAttribute('aria-pressed',flagMode)};
+document.addEventListener('keydown',e=>{if(scr=='game'&&e.key.toLowerCase()=='n')newGame()});
+const mb=(t,s,c,f)=>{const e=document.createElement('button');e.className='mb '+c;e.innerHTML=t+'<small>'+s+'</small>';e.onclick=f;return e};
+function go(s){scr=s;const mn=$('menu');mn.innerHTML='';mn.hidden=s=='game';$('gm').hidden=s!='game';$('back').hidden=s=='home';
+if(s=='home'){const h=document.createElement('p');h.className='mh';h.textContent='Choose a difficulty';mn.append(h);
+[['beg','g'],['int','y'],['exp','a']].forEach(([k,c])=>{const d=D[k];mn.append(mb(d.l,d.c+'\u00D7'+d.r+' \u00B7 '+d.m+' mines \u00B7 Best: '+(best[k]!=null?best[k]+'s':'-'),c,()=>{cfg.mode=k;sv('ms-cfg',cfg);go('game');newGame()}))})}
+else{}}
+$('back').onclick=()=>{clearInterval(tmr);go('home')};
+go('home');
+</script></body></html>

@@ -1,0 +1,9 @@
+name = "arcade-den-counter"
+main = "index.js"
+compatibility_date = "2026-12-01"
+
+# Create the namespace once (Workers & Pages > KV > Create) and paste its id here,
+# or skip this file entirely and bind it in the dashboard as VIEWS.
+[[kv_namespaces]]
+binding = "VIEWS"
+id = "PASTE_KV_NAMESPACE_ID"

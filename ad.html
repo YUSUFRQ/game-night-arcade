@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>More from Arcade Den</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:transparent}
+body{display:grid;place-items:center;font-family:Inter,system-ui,sans-serif;color:#ecebff}
+.card{width:calc(100% - 24px);max-width:340px;background:#17142b;border:1px solid #2e2950;border-radius:14px;overflow:hidden;text-decoration:none;display:block}
+.art{aspect-ratio:16/7;display:grid;place-items:center;font-size:52px;line-height:1}
+.body{padding:10px 14px 14px}
+.tag{font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#20e3b2}
+h1{font-family:Fredoka,Inter,sans-serif;font-size:18px;margin:4px 0 2px}
+p{margin:0;font-size:12px;line-height:1.45;color:#9995c2}
+.play{display:inline-block;margin-top:10px;padding:7px 16px;border-radius:999px;background:#20e3b2;color:#06231b;font:700 13px Fredoka,Inter,sans-serif}
+.foot{display:block;margin-top:8px;font-size:10px;color:#9995c2}
+</style></head>
+<body>
+<a id="card" class="card" target="_top">
+  <div class="art" id="art"></div>
+  <div class="body">
+    <span class="tag">Featured game</span>
+    <h1 id="title"></h1>
+    <p id="blurb"></p>
+    <span class="play">▶ Play now</span>
+    <span class="foot">More from Arcade Den</span>
+  </div>
+</a>
+<script>
+/* Our own promo unit: index.html opens this as ad.html?x=<game to skip> and we advertise one of
+   the other games in the collection. Clicking is optional — the wait ends by itself. */
+var PROMOS=[
+ {id:"hollow",title:"Hollow",icon:"🔦",colors:["#5a1210","#030303"],blurb:"Something lives in these halls. Sneak through the dark and find your way out before it finds you."},
+ {id:"ascend",title:"Ascend",icon:"🧗",colors:["#3aa0c9","#0d1326"],blurb:"Climb the Rift before the mist catches you. Five layers, each with its own rules."},
+ {id:"dead-lot",title:"Dead Lot",icon:"🧟",colors:["#3c6b2a","#120f0c"],blurb:"One survivor, one long night. Fight off waves of zombies and take down the boss."},
+ {id:"drowned-caverns",title:"The Drowned Caverns",icon:"🕯️",colors:["#1d5a6b","#020608"],blurb:"It can't see you, but it hears everything. Bring all 4 orbs back to the island."},
+ {id:"breach-and-hold",title:"Breach & Hold",icon:"💥",colors:["#c2702a","#07090c"],blurb:"One life. Five defenders. Scout with your drone, breach the wall, plant the defuser."},
+ {id:"strike-zone",title:"Strike Zone FPS",icon:"🔫",colors:["#ff5a36","#0b0f14"],blurb:"A full first-person shooter in your browser. Pick a loadout, map and mode, then deploy."},
+ {id:"horror-paper-scissors",title:"The Mentalist",icon:"👁️",colors:["#6d0f16","#070409"],blurb:"Rock paper scissors against something that watches you — and remembers you next visit."},
+ {id:"wordle",title:"Wordle",icon:"🔤",colors:["#5a9665","#1b3529"],blurb:"Guess the daily five-letter word in six tries. Streaks saved on your device."}
+];
+var q=new URLSearchParams(location.search),skip=q.get("x")||"";
+var pool=PROMOS.filter(function(p){return p.id!==skip});
+var g=pool[Math.floor(Math.random()*pool.length)]||PROMOS[0];
+var card=document.getElementById("card");
+card.href="index.html#/"+g.id;
+card.setAttribute("aria-label","Play "+g.title);
+document.getElementById("art").textContent=g.icon;
+document.getElementById("art").style.background="linear-gradient(135deg,"+g.colors[0]+","+g.colors[1]+")";
+document.getElementById("title").textContent=g.title;
+document.getElementById("blurb").textContent=g.blurb;
+parent.postMessage({arcadeAd:"promo"},location.origin);
+</script>
+</body></html>

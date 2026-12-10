@@ -1,24 +1,33 @@
 # Game Night Arcade
 
-Lets create a website/html that can run on GitHub pages. This will be a website for video games, and i can share the github page with my friends so we can play the games. How it will work is the html website thing will hold all of the below games, and whenever i want to add games to it i just go to you, update the file, and then update the github page. It should be designed good like CrazyGames, and have a search bar, info, and types of games. Right now though, the below games will be the only ones on it.
+A static game portal for GitHub Pages: https://yusufrq.github.io/game-night-arcade/
 
-This project was built with [Lovable](https://lovable.dev).
+Everything the site needs lives in `public/arcade-den/`. Each game is one self-contained HTML
+file, and `index.html` holds the catalogue (the `GAMES` list) and the page itself. Pushing to
+`main` publishes that folder through `.github/workflows/pages.yml`. There is no build step.
 
-## Build with Lovable
+## Adding a game
+1. Put the game's HTML file in `public/arcade-den/`.
+2. Add an entry to `GAMES` in `public/arcade-den/index.html`.
+3. Run `node scripts/check-catalogue.mjs`, then push.
 
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/ce4990ee-97c2-4829-97ce-ebadc97fb3ca).
+Nothing else is needed: the view counter picks up new game ids by itself.
 
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
-
-## Development
-
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
-
+## Trying it locally
 ```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
-npm run dev
+cd public/arcade-den && python3 -m http.server 8080
 ```
+Then open http://localhost:8080.
+
+## View counter (optional)
+`worker/` is a tiny Cloudflare Worker that counts views per game and across the whole arcade.
+
+1. In Cloudflare: Workers & Pages > KV > create a namespace (any name).
+2. Workers & Pages > Create > Worker, then paste in `worker/index.js` and deploy.
+3. Worker > Settings > Bindings > add a KV namespace binding named `VIEWS` pointing at that namespace.
+4. Copy the worker's address (like `https://arcade-den-counter.<you>.workers.dev`) into `STATS_URL`
+   near the bottom of `public/arcade-den/index.html`, with no trailing slash.
+
+Until `STATS_URL` is filled in the site works normally and simply shows no counts.
+The worker only accepts views from `https://yusufrq.github.io` and localhost; change
+`ALLOWED_ORIGINS` in `worker/index.js` if you use a custom domain.

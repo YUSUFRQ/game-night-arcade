@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tic Tac Toe</title>
+<style>
+:root{--bg:#fff;--fg:#121213;--line:#d3d6da;--fill:#878a8c;--c:#6aaa64;--p:#c9b458;--a:#787c7e;--tf:#fff;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121213;--fg:#fff;--line:#3a3a3c;--fill:#565758;--c:#538d4e;--p:#b59f3b;--a:#3a3a3c;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121213;--fg:#fff;--line:#3a3a3c;--fill:#565758;--c:#538d4e;--p:#b59f3b;--a:#3a3a3c;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--fg);font-family:"Clear Sans","Helvetica Neue",Arial,sans-serif;display:flex;flex-direction:column;align-items:center;-webkit-user-select:none;user-select:none}
+header{width:100%;max-width:500px;height:50px;display:flex;align-items:center;justify-content:center;border-bottom:1px solid var(--line);position:relative;flex:none}
+h1{margin:0;font:700 1.9rem/1 Georgia,"Times New Roman",serif}
+#theme{position:absolute;right:12px;background:none;border:0;color:var(--fg);font-size:1.25rem;width:36px;height:36px;cursor:pointer;border-radius:6px}
+main{width:100%;max-width:420px;padding:16px;box-sizing:border-box;display:flex;flex-direction:column;gap:16px;align-items:center}
+.modes{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;width:100%}
+.m{height:40px;border:2px solid var(--line);background:none;color:var(--fg);font:700 .78rem "Helvetica Neue",Arial,sans-serif;text-transform:uppercase;border-radius:4px;cursor:pointer;padding:0}
+.m[aria-pressed=true]{background:var(--c);border-color:var(--c);color:#fff}
+.score{display:flex;gap:6px;width:100%}
+.score div{flex:1;text-align:center;border:2px solid var(--line);padding:6px 0}
+.score b{display:block;font:400 1.7rem "Helvetica Neue",Arial,sans-serif}.score span{font-size:.7rem}
+.score .turn{border-color:var(--fill)}
+#status{height:24px;font-weight:700;font-size:1rem;text-align:center}
+#grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;width:100%;max-width:340px;aspect-ratio:1}
+.cell{border:2px solid var(--line);background:none;color:var(--fg);font:700 clamp(2.6rem,16vw,4rem)/1 "Helvetica Neue",Arial,sans-serif;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;border-radius:0}
+.cell:not(:disabled):hover{border-color:var(--fill)}
+.cell.o{color:var(--p)}
+.cell.pop{animation:pop .15s}
+.cell.win{background:var(--c);border-color:var(--c);color:#fff;animation:flip .5s ease-in-out both}
+.cell.dim{opacity:.55}
+.cell:focus-visible,.m:focus-visible,.btn:focus-visible,#theme:focus-visible{outline:2px solid var(--c)}
+.btn{background:var(--c);color:#fff;border:0;border-radius:4px;font:700 1.05rem "Helvetica Neue",Arial,sans-serif;text-transform:uppercase;padding:0 28px;height:48px;cursor:pointer}
+[hidden]{display:none!important}
+#back{position:absolute;left:12px;background:none;border:0;color:var(--fg);font-size:1.4rem;width:36px;height:36px;cursor:pointer;border-radius:6px}
+#back:focus-visible{outline:2px solid var(--c)}
+.menu{display:flex;flex-direction:column;gap:12px;width:100%;max-width:340px;margin-top:40px}
+.mh{margin:0 0 8px;text-align:center;font:700 1.15rem Georgia,"Times New Roman",serif}
+.mb{height:64px;border:0;border-radius:4px;color:#fff;font:700 1.15rem "Helvetica Neue",Arial,sans-serif;text-transform:uppercase;cursor:pointer}
+.mb.g{background:var(--c)}.mb.y{background:var(--p)}.mb.a{background:var(--a)}
+.mb:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+#gm{display:flex;flex-direction:column;gap:16px;align-items:center;width:100%}
+@keyframes pop{50%{transform:scale(1.1)}}
+@keyframes flip{0%{transform:scaleY(1)}50%{transform:scaleY(0)}100%{transform:scaleY(1)}}
+@media (prefers-reduced-motion:reduce){.cell{animation:none!important}}
+</style></head>
+<body>
+<header><button id="back" aria-label="Back" hidden>&#8592;</button><h1>Tic Tac Toe</h1><button id="theme" aria-label="Toggle theme">&#9680;</button></header>
+<main>
+<div class="menu" id="menu"></div>
+<div id="gm" hidden><div class="score"><div id="sx"><b>0</b><span>X wins</span></div><div><b id="sd">0</b><span>Draws</span></div><div id="so"><b>0</b><span>O wins</span></div></div>
+<div id="status"></div>
+<div id="grid"></div>
+<button class="btn" id="again">New game</button></div>
+</main>
+<script>
+const L=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+const M=[['2p','2 Players'],['easy','Easy'],['med','Medium'],['hard','Hard']];
+const ld=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
+const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let cfg=ld('ttt-cfg',{mode:'2p',dark:null});
+let sc=ld('ttt-score',{}); // per mode: {x,o,d}
+let b,turn,over,first='X',lock=false;
+const $=id=>document.getElementById(id);
+function theme(){const r=document.documentElement;if(cfg.dark===null)r.removeAttribute('data-theme');else r.setAttribute('data-theme',cfg.dark?'dark':'light')}
+theme();
+$('theme').onclick=()=>{const d=cfg.dark===null?matchMedia('(prefers-color-scheme:dark)').matches:cfg.dark;cfg.dark=!d;sv('ttt-cfg',cfg);theme()};
+let scr,gid=0;
+const mb=(t,c,f)=>{const e=document.createElement('button');e.className='mb '+c;e.textContent=t;e.onclick=f;return e};
+const mh=t=>{const e=document.createElement('p');e.className='mh';e.textContent=t;return e};
+function start(m){cfg.mode=m;sv('ttt-cfg',cfg);first='X';go('game')}
+function go(s){scr=s;const m=$('menu');m.innerHTML='';m.hidden=s=='game';$('gm').hidden=s!='game';$('back').hidden=s=='home';
+if(s=='home')m.append(mh('How do you want to play?'),mb('Two Players','g',()=>start('2p')),mb('Single Player','y',()=>go('diff')));
+else if(s=='diff')m.append(mh('Choose a difficulty'),mb('Easy','g',()=>start('easy')),mb('Medium','y',()=>start('med')),mb('Hard','a',()=>start('hard')));
+else reset()}
+$('back').onclick=()=>go(scr=='game'&&bot()?'diff':'home');
+const cells=[];
+for(let i=0;i<9;i++){const c=document.createElement('button');c.className='cell';c.setAttribute('aria-label','Cell '+(i+1));c.onclick=()=>play(i);$('grid').appendChild(c);cells.push(c)}
+const S=()=>sc[cfg.mode]||(sc[cfg.mode]={x:0,o:0,d:0});
+const bot=()=>cfg.mode!='2p';
+const who=p=>bot()?(p=='X'?'You':'Bot'):'Player '+p;
+function winner(b){for(const l of L)if(b[l[0]]&&b[l[0]]==b[l[1]]&&b[l[0]]==b[l[2]])return{p:b[l[0]],l};return null}
+function render(){cells.forEach((c,i)=>{c.textContent=b[i]||'';c.className='cell'+(b[i]=='O'?' o':'');c.disabled=!!b[i]||over});const s=S();$('sx').firstElementChild.textContent=s.x;$('so').firstElementChild.textContent=s.o;$('sd').textContent=s.d;
+$('sx').classList.toggle('turn',!over&&turn=='X');$('so').classList.toggle('turn',!over&&turn=='O');
+$('sx').lastElementChild.textContent=bot()?'You (X)':'X wins';$('so').lastElementChild.textContent=bot()?'Bot (O)':'O wins';
+if(!over)$('status').textContent=who(turn)+(bot()?(turn=='X'?' go':' thinking…'):'\u2019s turn')}
+function reset(){gid++;b=Array(9).fill(null);turn=first;over=false;lock=false;render();if(bot()&&turn=='O')botMove()}
+function play(i){if(over||lock||b[i]||(bot()&&turn=='O'))return;move(i)}
+function move(i){b[i]=turn;const w=winner(b),s=S();
+if(w){over=true;w.p=='X'?s.x++:s.o++}else if(b.every(Boolean)){over=true;s.d++}
+sv('ttt-score',sc);render();cells[i].classList.add('pop');
+if(over){if(w){w.l.forEach((k,n)=>{cells[k].classList.add('win');cells[k].style.animationDelay=n*150+'ms'});cells.forEach((c,k)=>{if(!w.l.includes(k))c.classList.add('dim')});$('status').textContent=(bot()?(w.p=='X'?'You win!':'Bot wins'):'Player '+w.p+' wins!')}else $('status').textContent='Draw';first=first=='X'?'O':'X';return}
+turn=turn=='X'?'O':'X';render();if(bot()&&turn=='O')botMove()}
+function empties(b){return b.map((v,i)=>v?null:i).filter(i=>i!==null)}
+function findWin(b,p){for(const i of empties(b)){b[i]=p;const w=winner(b);b[i]=null;if(w)return i}return -1}
+function mm(b,p,d){const w=winner(b);if(w)return w.p=='O'?10-d:d-10;const e=empties(b);if(!e.length)return 0;let best=p=='O'?-99:99;for(const i of e){b[i]=p;const v=mm(b,p=='O'?'X':'O',d+1);b[i]=null;best=p=='O'?Math.max(best,v):Math.min(best,v)}return best}
+function pick(){const e=empties(b),r=a=>a[Math.floor(Math.random()*a.length)];
+if(cfg.mode=='easy')return r(e);
+if(cfg.mode=='med'){if(Math.random()<.2)return r(e);let i=findWin(b,'O');if(i<0)i=findWin(b,'X');if(i>=0)return i;if(!b[4])return 4;return r(e)}
+let best=-99,mv=[];for(const i of e){b[i]='O';const v=mm(b,'X',1);b[i]=null;if(v>best){best=v;mv=[i]}else if(v==best)mv.push(i)}return r(mv)}
+function botMove(){lock=true;const id=gid;setTimeout(()=>{if(over||id!=gid||scr!='game')return;lock=false;move(pick())},450)}
+$('again').onclick=reset;
+go('home');
+</script></body></html>
