@@ -108,8 +108,8 @@ describe("Minigames catalogue", () => {
     expect(html).toContain('id="adnext" onclick="earnAd()">Watch next ad<');
   });
   it("only sends a signed-in player back to Arcade Den", () => {
-    const origin = "https://playmates-arcade-library.lovable.app";
-    expect(safeReturnUrl("https://yusufrq.github.io/game-night-arcade/index.html#/snake", origin)).toBe("https://yusufrq.github.io/game-night-arcade/index.html");
+    const origin = "https://some-preview.bolt.host";
+    expect(safeReturnUrl(`${origin}/#/snake`, origin)).toBe(`${origin}/`);
     expect(safeReturnUrl("https://evil.example/", origin)).toBe(`${origin}/`);
     expect(safeReturnUrl("https://yusufrq.github.io/other-site/", origin)).toBe(`${origin}/`);
     expect(safeReturnUrl(null, origin)).toBe(`${origin}/`);

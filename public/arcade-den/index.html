@@ -289,8 +289,8 @@ function route(){
   $("more").innerHTML=GAMES.filter(x=>x.id!==g.id).map(card).join("");
   scrollTo(0,0);scheduleAds();
 }
-/* ===== Shared views and likes (Lovable Cloud) ===== */
-const BACKEND="https://c--48b60133-a680-4ffb-ae8f-58be63615e75-prod.lovable.cloud";
+/* ===== Shared views, likes, and saves (Supabase) ===== */
+const BACKEND="https://hufnozopbjvemrixpttf.supabase.co";
 const API=BACKEND+"/rest/v1/rpc/";
 const API_KEY="sb_publishable_Q7O5_qId_tF8vrj9nwtj7g_ONFw92a2";
 let viewed=null,stats=null;
@@ -355,7 +355,7 @@ function showGate(){
   if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen();
   $("adtitle").textContent="A quick ad keeps these games free";
   $("adcorner").innerHTML=account?`<button class="btn ghost" onclick="earnMax()">⭐ No ads for a month: watch ${MAX_ADS.needed} ads</button>`
-    :`<button class="gbtn" onclick="signIn()">${G_LOGO}<span>Sign in with Google</span></button><span>to reduce waiting time to ${AD_TIMING.signedInWait} seconds</span>`;
+    :`<button class="gbtn" onclick="signIn()">${G_LOGO}<span>Sign in</span></button><span>to reduce waiting time to ${AD_TIMING.signedInWait} seconds</span>`;
   $("adbtns").hidden=true;
   gateAd();$("adgate").classList.add("on");
   const wait=account?AD_TIMING.signedInWait:AD_TIMING.wait;
@@ -366,7 +366,7 @@ function showGate(){
 function hideGate(){clearInterval(gateTick);$("adslot").replaceChildren();$("adgate").classList.remove("on")}
 /* ===== Earning Arcade Den MAX with ads =====
    A signed-in player watches MAX_ADS.needed ads, pressing "Watch next ad" before each one, and
-   gets MAX for a month. The count lives in Lovable Cloud (max_ad_progress), which also refuses
+   gets MAX for a month. The count lives in the database (max_ad_progress), which also refuses
    ads reported faster than they can be watched, so these numbers must match that function. */
 const MAX_ADS={needed:30,adSeconds:15};
 let earning=false,earnDone=0;
@@ -413,13 +413,14 @@ function scheduleAds(){
 addEventListener("message",e=>{if(e.origin===location.origin&&e.data&&e.data.arcadeAd==="promo"&&viewed)adSeen()});
 function fullscreen(){const f=$("frame");(f.requestFullscreen||f.webkitRequestFullscreen).call(f)}
 $("q").addEventListener("input",()=>{if(location.hash)go('');renderHome()});
-/* ===== Accounts (Google sign-in through Lovable Cloud) =====
-   Sign-in happens on the Lovable address (SIGNIN_HOST/auth), which sends the player back here
-   with their session. This page keeps and refreshes the session itself so it also works on GitHub Pages. */
-const SIGNIN_HOST=/\.lovable\.app$|\.lovableproject\.com$|^localhost$/.test(location.hostname)?location.origin:"https://playmates-arcade-library.lovable.app";
+/* ===== Accounts (sign-in on the /auth page) =====
+   Sign-in happens on this site's /auth page (email/password, plus Google when its app
+   registration is set), which sends the player back here with their session. This page keeps
+   and refreshes the session itself so it also works on GitHub Pages. */
+const SIGNIN_HOST=location.origin;
 const G_LOGO='<svg aria-hidden="true" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/><path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/></svg>';
 const SESSION_KEY="arcade-den-session";
-/* When the Lovable app shows this page inside its own frame, sign-in travels through that outer page. */
+/* When this page is shown inside another frame, sign-in travels through that outer page. */
 const outer=(()=>{try{return parent!==window&&parent.location.origin===location.origin?parent:window}catch(e){return window}})();
 let session=null,account=null,refreshing=null;
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -464,7 +465,7 @@ async function signOut(){
 }
 function renderAccount(){
   $("acct").innerHTML=account?`<button class="me" aria-haspopup="true" onclick="togglePanel()">${account.max?"⭐ ":""}${esc(account.email.split("@")[0])}</button>`
-    :`<button class="gbtn" aria-label="Sign in with Google" onclick="signIn()">${G_LOGO}<span>Sign in with Google</span></button>`;
+    :`<button class="gbtn" aria-label="Sign in" onclick="signIn()">${G_LOGO}<span>Sign in</span></button>`;
 }
 function closePanel(){const p=$("acctpanel");if(p)p.remove()}
 async function togglePanel(){
@@ -482,7 +483,7 @@ async function togglePanel(){
 }
 /* ===== Saved progress follows the account =====
    The games keep their saves in this browser. For a signed-in player those saves are copied to
-   Lovable Cloud (game_saves) and brought back on their other devices; newer account progress wins. */
+   the database (game_saves) and brought back on their other devices; newer account progress wins. */
 const notSave=k=>/^(arcade-den-|sb-|lovable|__)/.test(k)||/auth-token/.test(k);
 let pushed="";
 function localSaves(){const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!notSave(k))o[k]=localStorage.getItem(k)}return o}
